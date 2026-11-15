@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Generator, Sequence
+from collections.abc import Iterator, Sequence
 from functools import cached_property, partial
+from typing import TYPE_CHECKING
 
 from .. import filtergraph as fgb
 from ..caps import FilterInfo, filter_info, layouts
@@ -10,22 +11,25 @@ from ..stream_spec import parse_stream_spec
 from . import abc
 from . import utils as filter_utils
 from .convert import as_filterchain
-from .exceptions import *
-from .typing import PAD_INDEX, Literal
+from .exceptions import (
+    FFmpegioError,
+    FiltergraphConversionError,
+    FiltergraphInvalidExpression,
+    FiltergraphInvalidIndex,
+)
+
+if TYPE_CHECKING:
+    from typing import Literal
+
+    from .chains import Chain
+    from .graphs import Graph
+    from .typing import PAD_INDEX
+
 
 __all__ = ["Filter"]
 
 
 class Filter(abc.FilterGraphObject, tuple):
-    """FFmpeg filter definition immutable class
-
-    :param filter_spec: _description_
-    :param filter_id: _description_, defaults to None
-    :param opts: filter option values assigned in the order options are
-        declared
-
-    """
-
     class Error(FFmpegioError):
         pass
 
@@ -64,15 +68,17 @@ class Filter(abc.FilterGraphObject, tuple):
         :param filter_spec: FFmpeg filter specification. Acceptable formats
             include:
 
-            * ``str`` of a single-chain FFmpeg filter filtergraph expression
-                without any labels or the ``'[sws_flags=flags;]'`` clause.
-            * ``Filter`` object (returns the same object)
-            * ``Chain`` Must be a single-filter chain.
-            * ``Graph`` Must be a single-filter graph without any labels or
-                ``sws_flags``
-
+            * :code:`str` of a single-chain FFmpeg filter filtergraph expression
+                without any labels or the :code:`'[sws_flags=flags;]'` clause.
+            * :code::py:class:`Filter` object (returns the same object)
+            * :code::py:class:`Chain` Must be a single-filter chain.
+            * :code::py:class:`Graph` Must be a single-filter graph without any labels or
+                :code:`sws_flags`
+        :param args: filter option values assigned in the order options are
+            declared
         :param filter_id: Optional id string to distinguish multiple instances
             of a same filter.
+        :param kwargs: filter options in key=value pairs
 
         FFmpeg filter class arguments can be specified by position and keyword
         arguments.
@@ -118,7 +124,7 @@ class Filter(abc.FilterGraphObject, tuple):
             if isinstance(filter_spec, fgb.Graph):
                 if not filter_spec.is_simple_chain() or len(filter_spec[0]) != 1:
                     raise FiltergraphConversionError(
-                        "Cannot convert a multi-filter `Graph` object to a `Filter` object"
+                        "Cannot convert a multi-filter :py:class:`Graph` object to a :py:class:`Filter` object"
                     )
                 filter_spec = filter_spec[0][0]
                 if no_id:
@@ -126,7 +132,7 @@ class Filter(abc.FilterGraphObject, tuple):
             elif isinstance(filter_spec, fgb.Chain):
                 if len(filter_spec) != 1:
                     raise FiltergraphConversionError(
-                        "Cannot convert a `Chain` or `Graph` object to a `Filter` object if it does not have exactly one filter."
+                        "Cannot convert a :py:class:`Chain` or :py:class:`Graph` object to a :py:class:`Filter` object if it does not have exactly one filter."
                     )
                 filter_spec = filter_spec[0]
             elif not isinstance(filter_spec, Filter):
@@ -306,7 +312,6 @@ class Filter(abc.FilterGraphObject, tuple):
             )
 
     def get_option_value(self, option_name):
-
         # first check the named options as-is
         named_opts = self.named_options
         try:
@@ -347,7 +352,6 @@ class Filter(abc.FilterGraphObject, tuple):
                 return opt_info.default
 
     def get_num_inputs(self, exclude_stream_specs: bool | None = None):
-
         name = self.name
         if not isinstance(name, str):
             # name@id
@@ -491,6 +495,15 @@ class Filter(abc.FilterGraphObject, tuple):
     def normalize_pad_index(
         self, input: bool, index: PAD_INDEX
     ) -> tuple[int, int, int]:
+        """normalize pad index.
+
+        Returns three-element pad index with non-negative indices.
+
+        :param input: True to check the input pad index, False the output.
+        :param index: pad index to be normalized
+        :type index: PAD_INDEX
+        :return: normalized pad index
+        """
 
         if isinstance(index, int):
             index = (0, 0, index)
@@ -506,6 +519,11 @@ class Filter(abc.FilterGraphObject, tuple):
         return index
 
     def get_num_filters(self, chain: int | None = None) -> int:
+        """get the number of filters of the specfied chain
+
+        :param chain: id of the chain, defaults to :code:`None`  to get the total number
+                      of filters across all chains
+        """
 
         if chain:
             raise ValueError(f"{chain=} is invalid. Filter object only has 1 chain.")
@@ -517,10 +535,30 @@ class Filter(abc.FilterGraphObject, tuple):
     def add_label(
         self,
         label: str,
-        inpad: PAD_INDEX | Sequence[PAD_INDEX] = None,
-        outpad: PAD_INDEX = None,
+        inpad: PAD_INDEX | Sequence[PAD_INDEX] | None = None,
+        outpad: PAD_INDEX | None = None,
         force: bool = None,
-    ) -> fgb.Graph:
+    ) -> Graph:
+        """label a filter pad
+
+        :param label: name of the new label. Square brackets are optional.
+        :param inpad: input filter pad index or a sequence of pads, defaults to :code:`None` 
+        :type inpad: PAD_INDEX | Sequence[PAD_INDEX] | None
+        :param outpad: output filter pad index, defaults to :code:`None` 
+        :type outpad: PAD_INDEX | None
+        :param force: True to delete existing labels, defaults to :code:`None` 
+        :return: actual label name
+
+        Only one of inpad and outpad argument must be given.
+
+        If given label already exists, no new label will be created.
+
+        If inpad indices are given, the label must be an input stream specifier.
+
+        If label has a trailing number, the number will be dropped and replaced with an
+        internally assigned label number.
+
+        """
 
         # must convert to FilterGraph as it's the only object with labels
         fg = fgb.Graph([[self]])
@@ -535,7 +573,7 @@ class Filter(abc.FilterGraphObject, tuple):
         exclude_chainable: bool,
         chainable_first: bool,
         chainable_only: bool,
-    ) -> Generator[tuple[PAD_INDEX, Filter]]:
+    ) -> Iterator[tuple[PAD_INDEX, Filter]]:
         """Iterate over input pads of the filter
 
         :param n: number of pads
@@ -545,6 +583,7 @@ class Filter(abc.FilterGraphObject, tuple):
         :param exclude_chainable: True to leave out the last pads
         :param chainable_first: True to yield the last pad first then the rest
         :yield: filter pad index, link label, filter object
+        :ytype: tuple[PAD_INDEX, Filter]
         """
 
         if not n:
@@ -597,7 +636,7 @@ class Filter(abc.FilterGraphObject, tuple):
         unlabeled_only: bool = False,
         chainable_only: bool = False,
         full_pad_index: bool = False,
-    ) -> Generator[tuple[PAD_INDEX, Filter, None]]:
+    ) -> Iterator[tuple[PAD_INDEX, Filter, None]]:
 
         for index, filter, other_index in self._iter_pads(
             self.get_num_inputs(),
@@ -626,7 +665,7 @@ class Filter(abc.FilterGraphObject, tuple):
         unlabeled_only: bool = False,
         chainable_only: bool = False,
         full_pad_index: bool = False,
-    ) -> Generator[tuple[PAD_INDEX, Filter, PAD_INDEX | None]]:
+    ) -> Iterator[tuple[PAD_INDEX, Filter, PAD_INDEX | None]]:
 
         for index, filter, other_index in self._iter_pads(
             self.get_num_outputs(),
@@ -643,7 +682,11 @@ class Filter(abc.FilterGraphObject, tuple):
                 else (index, filter, other_index)
             )
 
-    def iter_chains(self) -> Generator[fgb.Chain]:
+    def iter_chains(self) -> Iterator[Chain]:
+        """iterate over chains of the filtergraphobject
+
+        :yields: chain object
+        """
 
         yield fgb.Chain([self])
 
@@ -658,7 +701,8 @@ class Filter(abc.FilterGraphObject, tuple):
         chain_siso: bool = True,
         sws_flags_policy: Literal["first", "last"] | int | None = None,
         inplace: bool = False,
-    ) -> fgb.Graph | fgb.Chain | None:
+    ) -> Graph | Chain | None:
+
         if inplace:
             raise ValueError("Filter object cannot perform connect() with inplace=True")
 
@@ -683,7 +727,7 @@ class Filter(abc.FilterGraphObject, tuple):
         to_left: PAD_INDEX | str | list[PAD_INDEX | str] | None = None,
         chain_siso: bool = True,
         sws_flags_policy: Literal["first", "last"] | int | None = None,
-    ) -> fgb.Graph | fgb.Chain | None:
+    ) -> Graph | Chain | None:
 
         return as_filterchain(self).rconnect(
             left,
@@ -704,7 +748,7 @@ class Filter(abc.FilterGraphObject, tuple):
         chainable_only: bool | Literal["left", "right", "auto"] = "auto",
         chain_siso: bool = True,
         inplace: bool = False,
-    ) -> fgb.Chain | fgb.Graph:
+    ) -> Chain | Graph:
 
         if inplace:
             raise ValueError("Filter object cannot perform connect() with inplace=True")
@@ -727,7 +771,7 @@ class Filter(abc.FilterGraphObject, tuple):
         chainable_only: bool | Literal["left", "right", "auto"] = "auto",
         chain_siso: bool = True,
         inplace: bool = False,
-    ) -> fgb.Chain | fgb.Graph:
+    ) -> Chain | Graph:
 
         return as_filterchain(self).rattach(
             left,
@@ -742,7 +786,7 @@ class Filter(abc.FilterGraphObject, tuple):
 
         :param options: new option key-value pairs. For ordered option, use
             positional index (0 corresponds to the first option). Set value as
-            ``None`` to drop the option. Ordered options can only be dropped in
+            :code:`None` to drop the option. Ordered options can only be dropped in
             contiguous fashion, including the last ordered option.
         :param filter_id: new filter id, defaults to clear existing filter id
         :return: new filter with modified options
@@ -803,7 +847,7 @@ class Filter(abc.FilterGraphObject, tuple):
     def _check_partial_pad_index(
         self, index: tuple[int | None, int | None, int | None], is_input: bool
     ) -> bool:
-        """True if defined values of the partial pad index are valid"""
+        """:code:`True` if defined values of the partial pad index are valid"""
 
         if any(i is not None and i > 0 for i in index[:2]):
             return False
@@ -816,13 +860,13 @@ class Filter(abc.FilterGraphObject, tuple):
         return pad >= 0 and pad < n
 
     def _input_pad_is_chainable(self, index: tuple[int, int, int]) -> bool:
-        """True if specified input pad is chainable"""
+        """:code:`True` if specified input pad is chainable"""
         if any(i for i in index[:2]):
             return False
         return index[2] == self.get_num_inputs() - 1
 
     def _output_pad_is_chainable(self, index: tuple[int, int, int]) -> bool:
-        """True if specified output pad is chainable"""
+        """:code:`True` if specified output pad is chainable"""
         if any(i for i in index[:2]):
             return False
         return index[2] == self.get_num_outputs() - 1

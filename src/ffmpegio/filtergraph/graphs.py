@@ -2,13 +2,13 @@ from __future__ import annotations
 
 import os
 from collections import UserList
-from collections.abc import Callable, Generator, Iterable, Sequence
+from collections.abc import Callable, Iterator, Iterable, Sequence
 from contextlib import contextmanager
 from itertools import accumulate, chain
 from math import floor, log10
 from tempfile import NamedTemporaryFile
-from typing import Literal
 
+from .._typing import Literal
 from ..errors import FFmpegioError
 from ..stream_spec import is_map_option
 from . import abc
@@ -40,14 +40,16 @@ def resolve_connect_pad_indices(
 
     :param left: transmitting filtergraph object
     :param right: receiving filtergraph object
-    :param from_left: output pad ids or labels of `left` fg (feedforward link sources)
-    :param to_right: input pad ids or labels of the `right` fg (feedforward link destinations)
-    :param from_right: output pad ids or labels of the `right` fg (feedback link sources)
-    :param to_left: input pad ids or labels of this `left` fg (feedback destinations)
-    :param resolve_omitted: True to resolve the `None`'s in the pad indices. If False, any
-                            incomplete pad index (those with `None`) will raise FiltergraphPadNotFoundError
+    :param from_left: output pad ids or labels of :code:`left` fg (feedforward link sources)
+    :param to_right: input pad ids or labels of the :code:`right` fg (feedforward link destinations)
+    :param from_right: output pad ids or labels of the :code:`right` fg (feedback link sources)
+    :param to_left: input pad ids or labels of this :code:`left` fg (feedback destinations)
+    :param resolve_omitted: True to resolve the :code:`None`'s in the pad indices. If False, any
+        incomplete pad index (those with :code:`None`) will raise Filtergrap0hPadNotFoundError
+
     :return: tuple pairs of filter pad indices to be paired. Each tuple pair consists of two pad indices: the
-             first is the source/output pad and the second is the destination/input pad.
+        first is the source/output pad and the second is the destination/input pad.
+
     """
 
     # make sure the pads to be linked are all pairable
@@ -126,42 +128,42 @@ class Graph(abc.FilterGraphObject, UserList):
         :param filter_specs: filtergraph specification, defaults to create an
             empty graph. Acceptable formats include:
 
-            * ``str`` FFmpeg filtergraph expression. Note: ``links`` and
-                ``sws_flags`` arguments are ignored.
-            * Another ``Graph`` object to copy
-            * A ``Chain`` object as the first and only chain of the filtergraph
-            * A ``Filter`` object to place the filter on the first chain
-            * An iterable of ``Chain`` constructor arguments
+            * :code:`str` FFmpeg filtergraph expression. Note: :code:`links` and
+                :code:`sws_flags` arguments are ignored.
+            * Another :code:`Graph` object to copy
+            * A :code:`Chain` object as the first and only chain of the filtergraph
+            * A :code:`Filter` object to place the filter on the first chain
+            * An iterable of :code:`Chain` constructor arguments
 
         :param links: a dict specifying the inter-chain connections and input
             and output labels, defaults to none specified.
 
             Dict keys specify the link labels, each of which may be:
 
-                * A ``str`` with or without the bracket (e.g., ``'[in]'`` or
-                  ``'in'``). To specify connections to an input stream, the key
-                  must be a valid map option, e.g. ``'0:v:0'`` or ``'0:a:0'``.
-                * An ``int`` value which will be converted to ``'L0'``, ``'L1'``,
-                  etc. when ``Graph`` object is converted to ``str``.
+                * A :code:`str` with or without the bracket (e.g., :code:`'[in]'` or
+                  :code:`'in'`). To specify connections to an input stream, the key
+                  must be a valid map option, e.g. :code:`'0:v:0'` or :code:`'0:a:0'`.
+                * An :code:`int` value which will be converted to :code:`'L0'`, :code:`'L1'`,
+                  etc. when :code:`Graph` object is converted to :code:`str`.
 
-            These labels may change during the lifespan of a ``Graph`` object.
-            As it is combining with another ``Graph`` object duplicate labels
-            may be assigned. Duplicates ``str`` labels are resolved by trailing
-            numbers. E.g., ``'in0'``, ``'in1'``, ... Duplicate ``int`` labels
+            These labels may change during the lifespan of a :code:`Graph` object.
+            As it is combining with another :code:`Graph` object duplicate labels
+            may be assigned. Duplicates :code:`str` labels are resolved by trailing
+            numbers. E.g., :code:`'in0'`, :code:`'in1'`, ... Duplicate :code:`int` labels
             are simply renumbered.
 
             Dict values are two-element tuples and must follow one of 4 formats:
 
-                * Link label ``(to_pad, from_pad)``: connecting the output pad
-                  ``from_pad`` to the input pad ``to_pad``.
-                * Input label ``(in_pad, None)``: Only defining the ``in_pad``
-                * Output label ``(None, out_pad)``: Only defining the ``out_pad``
-                * Input streams ``([in_pad0, in_pad1, ...], None)``: Multiple
+                * Link label :code:`(to_pad, from_pad)`: connecting the output pad
+                  :code:`from_pad` to the input pad :code:`to_pad`.
+                * Input label :code:`(in_pad, None)`: Only defining the :code:`in_pad`
+                * Output label :code:`(None, out_pad)`: Only defining the :code:`out_pad`
+                * Input streams :code:`([in_pad0, in_pad1, ...], None)`: Multiple
                   input pads can be specified only for input stream connection.
 
-        :param sws_flags: ``flags`` option of automatically inserted ``scale``
-            filters, defaults to use the FFmpeg default (``='bicubic'``). FFmpeg
-            automatically inserts ``scale`` filters where format conversion is
+        :param sws_flags: :code:`flags` option of automatically inserted :code:`scale`
+            filters, defaults to use the FFmpeg default (:code:`='bicubic'`). FFmpeg
+            automatically inserts :code:`scale` filters where format conversion is
             required.
 
         Examples
@@ -216,6 +218,11 @@ class Graph(abc.FilterGraphObject, UserList):
         return len(self)
 
     def get_num_filters(self, chain: int | None = None) -> int:
+        """get the number of filters of the specfied chain
+
+        :param chain: id of the chain, defaults to :code:`None`  to get the total number
+                      of filters across all chains
+        """
 
         if chain is None:
             return sum(len(fc) for fc in self)
@@ -225,7 +232,7 @@ class Graph(abc.FilterGraphObject, UserList):
         return len(self[chain])
 
     def is_simple_chain(self) -> bool:
-        """``True`` if the filtergraph is a simple chain"""
+        """:code:`True` if the filtergraph is a simple chain"""
 
         return len(self) <= 1 and len(self.links) == 0 and self.sws_flags is None
 
@@ -349,8 +356,8 @@ class Graph(abc.FilterGraphObject, UserList):
         nchains = len(self.data)
         pos = [0] * nchains
         i = n = 0
-        for j, chain in enumerate(self):
-            for k, filter in enumerate(chain):
+        for j, fc in enumerate(self):
+            for k, filter in enumerate(fc):
                 fstr = str(filter)
                 i += n
                 i = expr[i:].find(fstr) + i
@@ -450,7 +457,11 @@ class Graph(abc.FilterGraphObject, UserList):
         # delete all links with the specified chain
         self._links.remove_chains([i])
 
-    def iter_chains(self) -> Generator[Chain]:
+    def iter_chains(self) -> Iterator[Chain]:
+        """iterate over chains of the filtergraphobject
+
+        :yields: chain object
+        """
 
         for c in self:
             yield c
@@ -467,7 +478,7 @@ class Graph(abc.FilterGraphObject, UserList):
         include_connected: bool,
         unlabeled_only: bool,
         chainable_only: bool,
-    ) -> Generator[tuple[PAD_INDEX, Filter, PAD_INDEX | str | None]]:
+    ) -> Iterator[tuple[PAD_INDEX, Filter, PAD_INDEX | str | None]]:
         """Iterate over input pads of the filters on the filterchain
 
         :param filters: list of filters to iterate
@@ -540,7 +551,7 @@ class Graph(abc.FilterGraphObject, UserList):
         unlabeled_only: bool = False,
         chainable_only: bool = False,
         full_pad_index: bool = False,
-    ) -> Generator[tuple[PAD_INDEX, Filter, PAD_INDEX | str | None]]:
+    ) -> Iterator[tuple[PAD_INDEX, Filter, PAD_INDEX | str | None]]:
 
         for index, f, other_pidx in self._iter_pads(
             Chain.iter_input_pads,
@@ -581,7 +592,7 @@ class Graph(abc.FilterGraphObject, UserList):
         unlabeled_only: bool = False,
         chainable_only: bool = False,
         full_pad_index: bool = False,
-    ) -> Generator[tuple[PAD_INDEX, Filter, PAD_INDEX | str | None]]:
+    ) -> Iterator[tuple[PAD_INDEX, Filter, PAD_INDEX | str | None]]:
 
         for v in self._iter_pads(
             Chain.iter_output_pads,
@@ -610,16 +621,12 @@ class Graph(abc.FilterGraphObject, UserList):
         return len(list(self.iter_output_pads(chainable_only=chainable_only)))
 
     def iter_input_labels(
-        self, exclude_stream_specs: bool = False, only_stream_specs: bool = False
-    ) -> Generator[tuple[str, PAD_INDEX]]:
-        if only_stream_specs:
-            for it in self._links.iter_input_streams():
-                yield it
-        else:
-            for label_index in self._links.iter_inputs(exclude_stream_specs):
-                yield label_index
+        self, exclude_stream_specs: bool | None = False
+    ) -> Iterator[tuple[str, PAD_INDEX]]:
+        for label_index in self._links.iter_inputs(exclude_stream_specs):
+            yield label_index
 
-    def iter_output_labels(self) -> Generator[tuple[str, PAD_INDEX]]:
+    def iter_output_labels(self) -> Iterator[tuple[str, PAD_INDEX]]:
         for label_index in self._links.iter_outputs():
             yield label_index
 
@@ -632,19 +639,21 @@ class Graph(abc.FilterGraphObject, UserList):
         outpad: PAD_INDEX | None,
         check_input_stream: bool | None = None,
     ) -> bool:
-        """True if given pads are linked
+        """:code:`True` if given pads are linked
 
-        :param inpad: input pad index, default to ``None`` to check if
-            ``outpad`` is connected to any input pad.
-        :param outpad: output pad index, defaults to ``None`` to check if
-            ``inpad`` is connected to any output pad or an input stream.
-        :param check_input_stream: ``True`` to check inpad is connected to an
-            input stream, or the default (``None``) behavior to return ``False``
-            for an ambiguous label such as ``'a'`` or ``'v'``, and ``True`` for
-            definitive label such as ``'0:v:0'``.
+        :param inpad: input pad index, default to :code:`None` to check if
+            :code:`outpad` is connected to any input pad.
+        :type inpad: PAD_INDEX | None
+        :param outpad: output pad index, defaults to :code:`None` to check if
+            :code:`inpad` is connected to any output pad or an input stream.
+        :type outpad: PAD_INDEX | None,
+        :param check_input_stream: :code:`True` to check inpad is connected to an
+            input stream, or the default (:code:`None`) behavior to return :code:`False`
+            for an ambiguous label such as :code:`'a'` or :code:`'v'`, and :code:`True` for
+            definitive label such as :code:`'0:v:0'`.
 
-        ``ValueError`` will be raised if both ``inpad`` and ``outpad`` ``None`` or
-        if ``include_input_stream!=False`` and ``outpad`` is ``None``.
+        :code:`ValueError` will be raised if both :code:`inpad` and :code:`outpad` :code:`None` or
+        if :code:`include_input_stream!=False` and :code:`outpad` is :code:`None`.
 
         """
 
@@ -661,12 +670,11 @@ class Graph(abc.FilterGraphObject, UserList):
     ):
         """unlink specified links
 
-        :param label: specify all the links with this label, defaults to None
-        :type label: str|int, optional
-        :param inpad: specify the link with this inpad pad, defaults to None
-        :type inpad: tuple(int,int,int), optional
-        :param outpad: specify all the links with this outpad pad, defaults to None
-        :type outpad: tuple(int,int,int), optional
+        :param label: specify all the links with this label, defaults to :code:`None` 
+        :param inpad: specify the link with this inpad pad, defaults to :code:`None` 
+        :type inpad: PAD_INDEX | None
+        :param outpad: specify all the links with this outpad pad, defaults to :code:`None` 
+        :type outpad: PAD_INDEX | None
         """
         self._links.unlink(label, inpad, outpad)
 
@@ -681,10 +689,12 @@ class Graph(abc.FilterGraphObject, UserList):
         """set a filtergraph link
 
         :param inpad: input pad ids
+        :type inpad: PAD_INDEX
         :param outpad: output pad index
-        :param label: desired label name, defaults to None (=reuse inpad/outpad label or unnamed link)
-        :param preserve_label: `False` to remove the labels of the input and output pads (default) or
-                               `'input'` to prefer the input label or `'output'` to prefer the output
+        :type outpad: PAD_INDEX
+        :param label: desired label name, defaults to :code:`None`  (=reuse inpad/outpad label or unnamed link)
+        :param preserve_label: :code:`False` to remove the labels of the input and output pads (default) or
+                               :code:`'input'` to prefer the input label or :code:`'output'` to prefer the output
                                label.
         :param force: True to drop conflicting existing link, defaults to False
         :return: assigned label of the created link. Unnamed links gets a
@@ -692,7 +702,7 @@ class Graph(abc.FilterGraphObject, UserList):
 
         ..notes:
 
-            - Unless `force=True`, inpad pad must not be already connected
+            - Unless :code:`force=True`, inpad pad must not be already connected
             - User-supplied label name is a suggested name, and the function could
               modify the name to maintain integrity.
             - If inpad or outpad were previously named, their names will be dropped
@@ -724,6 +734,12 @@ class Graph(abc.FilterGraphObject, UserList):
     def has_label(
         self, label: str, only_if: Literal["input", "output", "internal"] | None = None
     ) -> bool:
+        """:code:`True` if a linklabel is defined
+
+        :param label: name of the link label
+        :param only_if: also check for the type of the label
+        :return: True if exists
+        """
         try:
             link = self._links[label]
         except KeyError:
@@ -750,6 +766,24 @@ class Graph(abc.FilterGraphObject, UserList):
         outpad: PAD_INDEX | None = None,
         force: bool = None,
     ) -> Graph:
+        """label a filter pad
+
+        :param label: name of the new label. Square brackets are optional.
+        :param inpad: input filter pad index or a sequence of pads, defaults to :code:`None` 
+        :type inpad: PAD_INDEX | None
+        :param outpad: output filter pad index, defaults to :code:`None` 
+        :type outpad: PAD_INDEX | None
+        :param force: True to delete existing labels, defaults to :code:`None` 
+        :return: actual label name
+
+        Only one of inpad and outpad argument must be given.
+
+        If given label already exists, no new label will be created.
+
+        If label has a trailing number, the number will be dropped and replaced with an
+        internally assigned label number.
+
+        """
 
         if label[0] == "[" and label[-1] == "]":
             label = label[1:-1]
@@ -790,7 +824,7 @@ class Graph(abc.FilterGraphObject, UserList):
 
         Note:
 
-        - `new_label` is not guaranteed, and actual label depends on existing labels
+        - :code:`new_label` is not guaranteed, and actual label depends on existing labels
 
         """
 
@@ -810,7 +844,7 @@ class Graph(abc.FilterGraphObject, UserList):
         check_output: bool = True,
         check_link: bool = False,
     ) -> bool:
-        """True if specified filter chain is single-input and single-output
+        """:code:`True` if specified filter chain is single-input and single-output
 
         :param chain_id: chain id
         :param check_input: False to check only for single-output, defaults to True
@@ -835,7 +869,7 @@ class Graph(abc.FilterGraphObject, UserList):
         return not (check_link and self._links.chain_has_link(chain_id))
 
     def is_chain_prependable(self, chain_id: int) -> bool:
-        """True if another chain can be prepended to the specified filter chain"""
+        """:code:`True` if another chain can be prepended to the specified filter chain"""
 
         try:
             chain = self[chain_id]
@@ -854,7 +888,7 @@ class Graph(abc.FilterGraphObject, UserList):
         return not self._links.are_linked(inpad=(chain_id, 0, nin - 1))
 
     def is_chain_appendable(self, chain_id: int) -> bool:
-        """True if another chain can be appended to the specified filter chain
+        """:code:`True` if another chain can be appended to the specified filter chain
 
         :param chain_id: chain id
         """
@@ -1395,28 +1429,27 @@ class Graph(abc.FilterGraphObject, UserList):
         )
 
     @contextmanager
-    def as_script_file(self):
+    def as_script_file(self)->Iterator[str]:
         """return script file containing the filtergraph description
 
-        :yield: path of a temporary text file with filtergraph description
-        :rtype: str
+        :yields: path of a temporary text file with filtergraph description
 
-        This method is intended to work with the `/filter` and `/filter_complex`
-         FFmpeg options (for FFmpeg 6 or earlier, `filter_script` and
-        `filter_complex_script`). FFmpeg options, by creating a temporary text file
+        This method is intended to work with the :code:`/filter` and :code:`/filter_complex`
+        FFmpeg options (for FFmpeg 6 or earlier, :code:`filter_script` and
+        :code:`filter_complex_script`). FFmpeg options, by creating a temporary text file
         containing the filtergraph description.
 
         .. note::
           Only use this function when the filtergraph description is too long for
-          OS to handle it. Presenting the filtergraph with a `filter_complex` or
-          `filter` option to FFmpeg is always a faster solution.
+          OS to handle it. Presenting the filtergraph with a :code:`filter_complex` or
+          :code:`filter` option to FFmpeg is always a faster solution.
 
-          Moreover, if `stdin` is available, i.e., not for a write or filter
+          Moreover, if :code:`stdin` is available, i.e., not for a write or filter
           operation, it is more performant to pass the long filtergraph object
-          to the subprocess' `input` argument instead of using this method.
+          to the subprocess' :code:`input` argument instead of using this method.
 
-        Use this method with a `with` statement. How to incorporate its output
-        with `ffmpegprocess` depends on the `as_file_obj` argument.
+        Use this method with a :code:`with` statement. How to incorporate its output
+        with :code:`ffmpegprocess` depends on the :code:`as_file_obj` argument.
 
         :Example:
 
@@ -1424,7 +1457,7 @@ class Graph(abc.FilterGraphObject, UserList):
 
           .. code-block:: python
 
-             # assume `fg` is a SISO video filter Graph object
+             # assume :code:`fg` is a SISO video filter Graph object
 
              with fg.as_script_file() as script_path:
                  ffmpegio.ffmpegprocess.run(
@@ -1445,7 +1478,7 @@ class Graph(abc.FilterGraphObject, UserList):
                  },
                  input=str(fg))
 
-          Note that ``pipe:0`` must be used and not the shorthand ``'-'`` unlike
+          Note that :code:`pipe:0` must be used and not the shorthand :code:`'-'` unlike
           the input url.
 
         """
@@ -1487,7 +1520,7 @@ class Graph(abc.FilterGraphObject, UserList):
     def _check_partial_pad_index(
         self, index: tuple[int | None, int | None, int | None], is_input: bool
     ) -> bool:
-        """True if defined values of the partial pad index are valid"""
+        """:code:`True` if defined values of the partial pad index are valid"""
 
         chain = index[0]
         if chain is not None and (chain < 0 or chain >= len(self)):
@@ -1498,7 +1531,7 @@ class Graph(abc.FilterGraphObject, UserList):
         )
 
     def _input_pad_is_chainable(self, index: tuple[int, int, int]) -> bool:
-        """True if specified input pad is chainable"""
+        """:code:`True` if specified input pad is chainable"""
 
         if self.are_linked(index, None, True):
             return False
@@ -1513,7 +1546,7 @@ class Graph(abc.FilterGraphObject, UserList):
             return chain._input_pad_is_chainable((0, *index[1:]))
 
     def _output_pad_is_chainable(self, index: tuple[int, int, int]) -> bool:
-        """True if specified output pad is chainable"""
+        """:code:`True` if specified output pad is chainable"""
 
         if self.are_linked(None, index):
             return False
