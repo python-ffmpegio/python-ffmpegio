@@ -1238,9 +1238,9 @@ def config_output_maps(
     input_info: list[RawInputInfoDict | EncodedInputInfoDict],
     raw_outputs: list[FFmpegOptionDict] | None,
     url_outputs: list[FFmpegOutputOptionTuple] | None,
-    automap_raw: bool = False,
+    automap: bool = False,
 ) -> tuple[list[FFmpegOptionDict], list[FFmpegOutputOptionTuple]]:
-    """analyze and process piped raw outputs
+    """analyze and map inputs/filtergraph outputs to outputs
 
     :param args: FFmpeg argument dict with :code:`args['inputs']` and
         :code:`args['global_options']` fully populated.
@@ -1262,25 +1262,22 @@ def config_output_maps(
     -----
 
     * NO complex filtergraph:
-      - url outputs: default mapping (no change)
+      - url outputs: if no map option, let FFmpeg use default mapping
       - raw outputs:
         - if None and automap=True: create a pipe for every input video and audio streams
-        - if [...] and automap=True: pipe with missing map option
         - if None and automap=False: no raw output pipe
-        - if [...] and automap=False: error if pipe with a missing map option
+        - if [...]: error if pipe with a missing map option
     * WITH complex filtergraph (every filtergraph output must be mapped):
-      1. gather all map options
-      2. any duplicate, raise error
-      3. if all fg output streams are not mapped:
-         - raw outputs:
-           - if None and automap=True: create a pipe for every input video and audio streams
-           - if [...] and automap=True: map remaining fg outputs to unmapped pipes
-           - if None and automap=False: no raw output pipe
-           - if [...] and automap=False: error if pipe with a missing map option
-         - url outputs:
-           - if None: create a pipe for every input video and audio streams
-           - if [...] and only one url missing map: map remaining fg outputs to unmapped pipes
-           - if [...] and more than one urls missing map: raise error
+      - raw outputs:
+        - if None and automap=True: create a pipe for every input video and audio streams
+        - if None and automap=False: no raw output pipe
+        - if [...]: error if pipe with a missing map option
+      - url outputs:
+        - if None with raw outputs: no url output
+        - if [...] and length=1: map all remaining outputs
+        - if [...] and length>1: error if pipe with a missing map option
+      - any duplicate, raise error
+      
     """
 
     gopts = args["global_options"]
@@ -1301,17 +1298,38 @@ def config_output_maps(
             gopts[optname], args["inputs"], input_info
         )
 
-    mapping: dict[str, tuple[int, int]] = {}
-
     if fg_info is None:
         # no filtergraph, only auto-map raw outputs
 
-        if raw_outputs is not None:
+        # if no filtergraph, get all video & audio streams from all the input urls
+        all_inputs: list[str] = []
 
+        for i, ((url, opts), info) in enumerate(zip(args["inputs"], input_info)):
+            for j, st_spec in utils.input_file_stream_specs(
+                url, None, opts or {}, info
+            ).items():
+                spec = f"{i}:{st_spec}"
+                if st_spec[0] in "av":
+                    all_inputs.append(spec)
+
+        if raw_outputs is not None:
+            # scan all output specs for user-specified mapping
+            outputs = []
             for i, opts in enumerate(raw_outputs):
-                if 'map' not in opts:
-                    raise FFmpegioError(f'Raw output stream #{i} is missing map option.')
-                
+
+                map_opt = opts.get("map", None)
+                if map_opt is None:
+                    continue
+
+                from stream_spec import parse_map_option
+
+                map_dict = parse_map_option(map_opt, input_file_id=0)
+
+                for j, st_spec in utils.input_file_stream_specs(
+                    url, None, opts or {}, info
+                ).items():
+                    ...
+
         # - if [...] and automap=True: pipe with missing map option
         # - if [...] and automap=False: error if pipe with a missing map option
 
@@ -1325,9 +1343,9 @@ def config_output_maps(
                     url, None, opts or {}, info
                 ).items():
                     spec = f"{i}:{st_spec}"
-                    mapping[spec] = (i,j)
-                    raw_outputs.append({'map': spec})
-        
+                    mapping[spec] = (i, j)
+                    raw_outputs.append({"map": spec})
+
     else:
         # filtergraphs
         ...
