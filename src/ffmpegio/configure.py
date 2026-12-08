@@ -1238,7 +1238,7 @@ def config_output_maps(
     input_info: list[RawInputInfoDict | EncodedInputInfoDict],
     raw_outputs: list[FFmpegOptionDict] | None,
     url_outputs: list[FFmpegOutputOptionTuple] | None,
-    automap: bool = False,
+    automap: Literal["raw", "url", False] = False,
 ) -> tuple[list[FFmpegOptionDict], list[FFmpegOutputOptionTuple]]:
     """analyze and map inputs/filtergraph outputs to outputs
 
@@ -1261,6 +1261,8 @@ def config_output_maps(
     Rules
     -----
 
+    * If raw outputs is not [], url outputs
+
     * NO complex filtergraph:
       - url outputs: if no map option, let FFmpeg use default mapping
       - raw outputs:
@@ -1277,7 +1279,7 @@ def config_output_maps(
         - if [...] and length=1: map all remaining outputs
         - if [...] and length>1: error if pipe with a missing map option
       - any duplicate, raise error
-      
+
     """
 
     gopts = args["global_options"]
@@ -1299,271 +1301,82 @@ def config_output_maps(
         )
 
     if fg_info is None:
-        # no filtergraph, only auto-map raw outputs
-
-        # if no filtergraph, get all video & audio streams from all the input urls
-        all_inputs: list[str] = []
-
-        for i, ((url, opts), info) in enumerate(zip(args["inputs"], input_info)):
-            for j, st_spec in utils.input_file_stream_specs(
-                url, None, opts or {}, info
-            ).items():
-                spec = f"{i}:{st_spec}"
-                if st_spec[0] in "av":
-                    all_inputs.append(spec)
-
+        # no filtergraph, only mapping input streams to output
         if raw_outputs is not None:
-            # scan all output specs for user-specified mapping
-            outputs = []
-            for i, opts in enumerate(raw_outputs):
+            # make sure every output has map option
+            if any("map" not in opts for opts in raw_outputs):
+                raise FFmpegioError(
+                    f"All raw output stream dicts must contain a map item."
+                )
+        elif automap:
+            # create raw outputs for all input streams
 
-                map_opt = opts.get("map", None)
-                if map_opt is None:
-                    continue
-
-                from stream_spec import parse_map_option
-
-                map_dict = parse_map_option(map_opt, input_file_id=0)
-
+            # list all the available input streams
+            raw_outputs = [
+                {"map": f"{i}:{st_spec}"}
+                for i, ((url, opts), info) in enumerate(zip(args["inputs"], input_info))
                 for j, st_spec in utils.input_file_stream_specs(
                     url, None, opts or {}, info
-                ).items():
-                    ...
-
-        # - if [...] and automap=True: pipe with missing map option
-        # - if [...] and automap=False: error if pipe with a missing map option
-
-        elif automap_raw:
-            # create pipe for every input streams
-            raw_outputs = []
-
-            # if no filtergraph, get all video & audio streams from all the input urls
-            for i, ((url, opts), info) in enumerate(zip(args["inputs"], input_info)):
-                for j, st_spec in utils.input_file_stream_specs(
-                    url, None, opts or {}, info
-                ).items():
-                    spec = f"{i}:{st_spec}"
-                    mapping[spec] = (i, j)
-                    raw_outputs.append({"map": spec})
+                ).items()
+                if st_spec[0] in "av"
+            ]
 
     else:
         # filtergraphs
-        ...
 
-    if streams is None:
-        streams = []
+        # gather all the filter output labels
+        link_labels = set(fg_info)
 
-    elif isinstance(streams, (str, dict)):
-        # make sure streams are given as a sequence
-        streams = [streams]
+        # gather map options of all user specified output option dicts
+        # map must be defined for all output option dict but the mapped stream
+        # does not need to be a link label (could be an input stream)
 
-    auto_select = len(streams) == 0
-
-    if auto_select:
-        # gather all available streams keyed by their map specifier
-        # stream_opts, stream_info = auto_map(args, options, input_info, fg_info)
-
-        stream_opts = []
-        stream_info = []
-
-        if fg_info is None:
-            # if no filtergraph, get all video & audio streams from all the input urls
-            for i, ((url, opts), info) in enumerate(zip(args["inputs"], input_info)):
-                for j, st_spec in utils.input_file_stream_specs(
-                    url, None, opts or {}, info
-                ).items():
-                    spec = f"{i}:{st_spec}"
-                    stream_opts.append({**options, "map": spec})
-                    stream_info.append(
-                        {
-                            "user_map": spec,
-                            "media_type": "audio" if st_spec[0] == "a" else "video",
-                            "input_file_id": i,
-                            "input_stream_id": j,
-                        }
+        if raw_outputs is not None:
+            for opts in raw_outputs:
+                map_opt = opts.get("map")
+                if map_opt is None:
+                    raise FFmpegioError(
+                        "All raw output option dicts must contain a map item."
                     )
-        else:
-            # return all filtergraph outputs
-            for linklabel, info in fg_info.items():
-                stream_opts.append({**options, "map": linklabel})
-                stream_info.append(
-                    {
-                        "user_map": linklabel[1:-1],
-                        "media_type": info["media_type"],
-                        "linklabel": linklabel,
-                    }
-                )
-    else:
-        # user-defined streams
+                link_labels.discard(map_opt)
 
-        # make sure map option is specified
-        if any("map" not in o for o in stream_opts):
-            raise ValueError("Every raw output stream must have a map option.")
-
-        # expand all streams (targetting )
-        # stream_opts, stream_info = resolve_raw_output_streams(
-        #     stream_opts, args, input_info
-        # )
-
-        # parse all mapping option values
-        input_file_id = 0 if len(input_info) == 1 else None
-
-        inputs = args["inputs"]
-
-        output_opts = []
-        output_info = []
-        dup_counter = {}
-        for i, opts in enumerate(stream_opts):
-            spec = opts["map"]
-
-            try:
-                map_opt = parse_map_option(
-                    spec, parse_stream=True, input_file_id=input_file_id
-                )
-            except ValueError:
-                # incorrect spec if there is no complex filter in place
-                if not utils.find_filter_complex_option(args["global_options"]):
-                    raise
-
-                # test spec with possibly omitted brackets
-                spec = f"[{spec}]"
-                map_opt = parse_map_option(
-                    spec, parse_stream=True, input_file_id=input_file_id
-                )
-                opts["map"] = spec
-
-            # get output stream information
-            if "linklabel" in map_opt:
-                # case 1: complex filtergraph requires only its outputs to be used
-                #         link labels are unique, so each entry is guaranteed to be
-                #         only associated with one label.
-
-                output_opts.append(opts)
-                output_info.append(
-                    {
-                        "user_map": spec[1:-1],
-                        "linklabel": map_opt["linklabel"],
-                    }
-                )
-            else:
-                if "negative" in map_opt:
-                    raise ValueError("negative map is not supported.")
-
-                file_index = map_opt["input_file_id"]
-                stream_spec = map_opt["stream_specifier"]
-
-                # retrieve input stream data
-                if "index" in stream_spec and "stream_type" in stream_spec:
-                    # case 2: specific input stream with known media type
-
-                    # duplicate input stream check
-                    if spec in dup_counter:
-                        dup_counter[spec] = spec_no = dup_counter[spec] + 1
-                        spec = f"{spec}-{spec_no}"
+        url_target = None
+        if url_outputs is not None:
+            for i, (_, opts) in enumerate(url_outputs):
+                map_opt = opts.get("map")
+                if map_opt is None:
+                    if url_target is None and automap == "url":
+                        url_target = i
                     else:
-                        dup_counter[spec] = 0
-
-                    output_opts.append(opts)
-                    output_info.append(
-                        {
-                            "user_map": spec,
-                            "media_type": stream_type_to_media_type(
-                                stream_spec["stream_type"]
-                            ),
-                            "input_file_id": file_index,
-                            "input_stream_id": -1,  # unknown and don't care
-                        }
-                    )
-                else:
-                    # case 3: generic stream spec, possibly resulting in multiple output streams
-                    url, in_opts = inputs[file_index]
-                    for stream_index, stream_spec in utils.input_file_stream_specs(
-                        url, stream_spec, in_opts or {}, input_info[file_index]
-                    ).items():
-                        # append all streams
-                        spec = f"{file_index}:{stream_spec}"
-
-                        output_opts.append({**opts, "map": spec})
-
-                        # duplicate input stream check
-                        if spec in dup_counter:
-                            dup_counter[spec] = spec_no = dup_counter[spec] + 1
-                            spec = f"{spec}-{spec_no}"
-                        else:
-                            dup_counter[spec] = 0
-
-                        output_info.append(
-                            {
-                                "user_map": spec,
-                                "media_type": "audio"
-                                if stream_spec[0] == "a"
-                                else "video",
-                                "input_file_id": file_index,
-                                "input_stream_id": stream_index,
-                            },
+                        raise FFmpegioError(
+                            "All extra_output option dicts must contain a map item."
                         )
+                link_labels.discard(map_opt)
 
-        # resolve duplicate user_map values
-        name_counts = Counter(v["user_map"] for v in output_info)
+        # if there are unused link labels and automap is enabled
+        if len(link_labels):
+            if automap is False:
+                raise FFmpegioError(
+                    f"Following filtergraph output link labels are not mapped: {link_labels}"
+                )
 
-        if any(v <= 1 for v in name_counts.values()):
-            return output_opts, output_info
+            if automap == "url":
+                if url_target is None:
+                    raise FFmpegioError(
+                        "No output url option dict without a map option is available."
+                    )
+                url, opts = url_outputs[i]
+                opts = {**opts, "map": list(link_labels)}
+                url_outputs[i] = (url, opts)
+            elif automap == "raw":
+                if raw_outputs is None:
+                    raw_outputs = []
+                for label in link_labels:
+                    raw_outputs.append({"map": label})
+            else:
+                raise ValueError(f"unknown value: {automap=}")
 
-        # create alt names in case {name}:{i} naming convention yields existing name
-        # e.g.,  'v' vs. 'v:0' with 'v' resulting in multiples streams
-
-        # first make sure alt name won't interfere with existing streams
-        aliases = []
-        alias_bases = {}
-        for k, cnt in name_counts.items():
-            if cnt <= 1:
-                continue
-            need_alias = False
-            use_alias = None
-            for i in count():
-                alias = f"{k}:{i}"
-                if (
-                    alias in name_counts
-                ):  # already used, cannot be used as stream name nor alias name
-                    need_alias = True
-                    if use_alias is None:
-                        continue
-                    else:
-                        break
-                elif alias not in aliases and use_alias is None:
-                    use_alias = alias
-
-                if i >= cnt and (not need_alias or use_alias):
-                    # must count past # of stream with this user_name
-                    # continue counting until usable alias is found
-                    break
-
-            if need_alias:
-                aliases.append(use_alias)
-                alias_bases[k] = use_alias
-
-        # keep renaming counter to avoid duplicate names
-        name_counter = {k: 0 for k in name_counts}
-
-        # rename duplicate user_map's
-        for info in output_info:
-            user_map = info["user_map"]
-            if name_counter[user_map] > 1:
-                alt_base = alias_bases.get(user_map, user_map)
-                info["user_map"] = f"{alt_base}:{name_counter[user_map]}"
-                name_counter[user_map] += 1
-
-        return output_opts, output_info
-        if fg_info is not None:
-            # if a complex filtergraph is given, map all its outputs
-
-            stream_maps = {opt["map"] for opt in stream_opts}
-
-            for label, info in fg_info.items():
-                if label not in stream_maps:
-                    stream_opts.append({"map": f"[{label}]"})
-
-    return stream_info
+    return raw_outputs, url_outputs
 
 
 def auto_map(
