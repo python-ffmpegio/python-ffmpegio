@@ -308,7 +308,7 @@ def init_media_read(
     # assign outputs
     try:
         output_info = process_raw_outputs(
-            args, input_info, output_streams, options, squeeze
+            args, input_info, output_streams, options, squeeze, extra_outputs
         )
     except FFmpegError as e:
         raise FFmpegioInsufficientInputData(
@@ -384,6 +384,12 @@ def init_media_write(
       - merged input streams are removed from the `map` option and replaced by the merged stream
 
     """
+
+    output_urls = (
+        [output_urls]
+        if utils.is_valid_output_url(output_urls) or isinstance(output_urls, tuple)
+        else output_urls
+    )
 
     options = {} if options is None else {**options}
 
@@ -492,7 +498,7 @@ def init_media_filter(
 
     try:
         output_info = process_raw_outputs(
-            args, input_info, output_streams, options, squeeze
+            args, input_info, output_streams, options, squeeze, extra_outputs
         )
     except FFmpegError as e:
         raise FFmpegioInsufficientInputData(
@@ -1236,10 +1242,10 @@ def resolve_raw_output_streams(
 def config_output_maps(
     args: FFmpegArgs,
     input_info: list[RawInputInfoDict | EncodedInputInfoDict],
-    raw_outputs: list[FFmpegOptionDict] | None,
+    automap: Literal["raw", "url", False],
     url_outputs: list[FFmpegOutputOptionTuple] | None,
-    automap: Literal["raw", "url", False] = False,
-) -> tuple[list[FFmpegOptionDict], list[FFmpegOutputOptionTuple]]:
+    raw_outputs: list[FFmpegOptionDict] | None,
+) -> tuple[list[FFmpegOutputOptionTuple], list[FFmpegOptionDict]]:
     """analyze and map inputs/filtergraph outputs to outputs
 
     :param args: FFmpeg argument dict with :code:`args['inputs']` and
@@ -1306,7 +1312,7 @@ def config_output_maps(
             # make sure every output has map option
             if any("map" not in opts for opts in raw_outputs):
                 raise FFmpegioError(
-                    f"All raw output stream dicts must contain a map item."
+                    "All raw output stream dicts must contain a map item."
                 )
         elif automap:
             # create raw outputs for all input streams
@@ -1376,7 +1382,7 @@ def config_output_maps(
             else:
                 raise ValueError(f"unknown value: {automap=}")
 
-    return raw_outputs, url_outputs
+    return url_outputs, raw_outputs
 
 
 def auto_map(
@@ -1629,6 +1635,9 @@ def process_raw_outputs(
     streams: str | FFmpegOptionDict | Sequence[str | FFmpegOptionDict] | None,
     options: FFmpegOptionDict,
     squeeze: bool,
+    extra_outputs: list[FFmpegOutputUrlComposite | FFmpegOutputOptionTuple]
+    | None = None,
+    expand_multi_spec: bool = True,
 ) -> list[OutputInfoDict]:
     """analyze and process piped raw outputs
 
@@ -1643,6 +1652,7 @@ def process_raw_outputs(
 
     :param options: default output options
     :param squeeze: True to remove shape dimensions with length 1
+    :param extra_outputs: additional outputs to urls
     :return output_info: list of output information
 
     """
@@ -1651,6 +1661,19 @@ def process_raw_outputs(
         streams = [streams]
 
     gopts = args["global_options"]
+
+    stream_opts = (
+        [
+            {**options, "map": st} if isinstance(st, str) else {**options, **st}
+            for st in streams
+        ]
+        if streams is not None
+        else []
+    )
+
+    extra_outputs, stream_opts = config_output_maps(
+        args, input_info, "raw", extra_outputs, stream_opts
+    )
 
     # analyze complex filtergraph
     optname = utils.find_filter_complex_option(gopts)
@@ -1668,7 +1691,6 @@ def process_raw_outputs(
         )
 
     # resolve requested output streams
-    stream_opts: list[FFmpegOptionDict]
     stream_info: list[dict[str, Any]]  # partial RawOutputInfoDict
 
     if "map" in options:
@@ -1902,76 +1924,58 @@ def process_url_outputs(
     :return output_info: list of output information
     """
 
-    urls = (
-        [urls] if utils.is_valid_output_url(urls) or isinstance(urls, tuple) else urls
-    )
+    # if a single output given, convert to a list
+    urls = [urls] if utils.is_valid_output(urls) else urls
 
     if len(urls) == 0:
         raise FFmpegioError("At least one URL must be given.")
 
-    missing_map = False
-    output_info_list = [None] * len(urls)
-    for i, url in enumerate(urls):  # add inputs
+    # pop the map option from default options if specified
+    map_opt = options.pop("map", None)
+
+    outputs = []
+    for i, url in enumerate(urls):  # add outputs
         # get the option dict
-        if utils.is_non_str_sequence(url, (str, FilterGraphObject, Buffer)):
-            if len(url) != 2:
-                raise ValueError(
-                    "url-options pair input must be a tuple of the length 2."
-                )
+        if utils.is_valid_output_pair(url):
             url, opts = url
-            opts = {**options} if opts is None else {**options, **opts}
+            if opts is None:
+                opts = {}
+        elif utils.is_valid_output_url(url):
+            opts = {}
         else:
-            # only URL given
-            opts = {**options}
+            raise ValueError(f"Invalid URL (or a tuple of URL and option) given: {url}")
 
-        if "map" not in opts:
-            missing_map = True
-        else:
-            # user-defined map option, make sure filtergraph label has
-            map_opt = opts["map"]
-            if isinstance(map_opt, str) and not (
-                is_map_option(map_opt)
-                or map_opt.startswith("[")
-                or map_opt.endswith("]")
-            ):
-                opts["map"] = f"[{opts['map']}]"
+        if map_opt is not None and "map" not in opts:
+            opts["map"] = map_opt
 
-        # check url (must be url and not fileobj)
-        if utils.is_fileobj(url, writable=True):
-            output_info = {"dst_type": "fileobj", "fileobj": url}
-            url = None
-        elif utils.is_pipe(url):
-            if no_pipe:
-                raise FFmpegioNoPipeAllowed("No output pipe allowed.")
-            # convert to buffer
-            output_info = {"dst_type": "buffer"}
-            url = None
-        elif utils.is_url(url):
-            output_info = {"dst_type": "url"}
-        else:
-            raise TypeError("Unknown output {url}.")
+        outputs.append((url, opts))
 
-        url_opts, output_info_list[i] = (url, opts), output_info
-
-        # leave the URL None if data needs to be piped in
-        add_url(args, "output", *url_opts)
-
-    if missing_map and not skip_automapping:
+    if not skip_automapping:
         # some output file is missing `map` option
         # add all input streams or all complex filter outputs
 
-        fgname = find_filtergraph_option(args)
-        if fgname is None:
-            out_opts, _ = auto_map(args, options, input_info, None)
-            map_opts = [o["map"] for o in out_opts]
-        else:
-            # get filtergraph
-            fg = fgb.as_filtergraph(args["global_options"][fgname])
-            map_opts = [label for label in fg.iter_output_labels()]
-        # add outputs to FFmpeg arguments
-        for _, opts in args["outputs"]:
-            if "map" not in opts:
-                opts["map"] = map_opts
+        outputs = config_output_maps(args, input_info, "url", outputs)[0]
+
+    output_info_list = [None] * len(urls)
+    for i, (url, opts) in enumerate(outputs):  # add outputs
+        # check url (must be url and not fileobj)
+        dst_type = utils.get_output_type(url)
+        output_info = {"dst_type": dst_type}
+        if dst_type == "fileobj":
+            output_info["fileobj"] = url
+            url = None
+        elif dst_type == "buffer":
+            if no_pipe:
+                raise FFmpegioNoPipeAllowed("No output pipe allowed.")
+            # convert to buffer
+            url = None
+        elif dst_type is None:
+            raise TypeError(f"Unknown output {url}.")
+
+        output_info_list[i] = output_info
+
+        # add url (combine per-url and default options)
+        add_url(args, "output", url, {**options, **opts})
 
     return output_info_list
 
