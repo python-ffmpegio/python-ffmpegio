@@ -245,7 +245,7 @@ def init_media_read(
     | Sequence[
         FFmpegInputUrlComposite | tuple[FFmpegInputUrlComposite, FFmpegOptionDict]
     ],
-    output_streams: str | FFmpegOptionDict | Sequence[str | FFmpegOptionDict] | None,
+    output_streams: Sequence[tuple[Literal["a", "v"] | None, FFmpegOptionDict]],
     options: FFmpegOptionDict | None,
     extra_outputs: (
         Sequence[FFmpegOutputUrlNoPipe | FFmpegNoPipeOutputOptionTuple] | None
@@ -314,20 +314,6 @@ def init_media_read(
         raise FFmpegioInsufficientInputData(
             "Failed to retrieve input stream information."
         ) from e
-
-    # standardize output stream options
-
-    if extra_outputs is not None:
-        output_info.extend(
-            process_url_outputs(
-                args,
-                input_info,
-                extra_outputs,
-                {},
-                skip_automapping=True,
-                no_pipe=True,
-            )
-        )
 
     return args, input_info, output_info
 
@@ -427,7 +413,7 @@ def init_media_write(
 def init_media_filter(
     input_options: Sequence[FFmpegOptionDict],
     extra_inputs: Sequence[FFmpegInputUrlNoPipe | FFmpegNoPipeInputOptionTuple] | None,
-    output_streams: str | FFmpegOptionDict | Sequence[str | FFmpegOptionDict] | None,
+    output_streams: Sequence[tuple[Literal["a", "v"] | None, FFmpegOptionDict]],
     extra_outputs: (
         Sequence[FFmpegOutputUrlNoPipe | FFmpegNoPipeOutputOptionTuple] | None
     ),
@@ -504,23 +490,6 @@ def init_media_filter(
         raise FFmpegioInsufficientInputData(
             "Failed to retrieve input stream information."
         ) from e
-
-    # if additional (encoded) outputs are specified, append them to ffmpeg args
-    # and output info
-    if extra_outputs is not None:
-        try:
-            output_info.extend(
-                process_url_outputs(
-                    args,
-                    input_info,
-                    extra_outputs,
-                    {},
-                    skip_automapping=True,
-                    no_pipe=True,
-                )
-            )
-        except FFmpegioNoPipeAllowed:
-            raise FFmpegioError("extra_outputs cannot be piped out.")
 
     return args, input_info, output_info
 
@@ -1244,7 +1213,7 @@ def config_output_maps(
     input_info: list[RawInputInfoDict | EncodedInputInfoDict],
     automap: Literal["raw", "url", False],
     url_outputs: list[FFmpegOutputOptionTuple] | None,
-    raw_outputs: list[FFmpegOptionDict] | None,
+    raw_outputs: list[tuple[Literal["a", "v"] | None, FFmpegOptionDict]] | None,
 ) -> tuple[list[FFmpegOutputOptionTuple], list[FFmpegOptionDict]]:
     """analyze and map inputs/filtergraph outputs to outputs
 
@@ -1632,12 +1601,11 @@ def process_url_inputs(
 def process_raw_outputs(
     args: FFmpegArgs,
     input_info: list[RawInputInfoDict | EncodedInputInfoDict],
-    streams: str | FFmpegOptionDict | Sequence[str | FFmpegOptionDict] | None,
+    streams: Sequence[tuple[Literal["a", "v"] | None, FFmpegOptionDict]],
     options: FFmpegOptionDict,
     squeeze: bool,
     extra_outputs: list[FFmpegOutputUrlComposite | FFmpegOutputOptionTuple]
     | None = None,
-    expand_multi_spec: bool = True,
 ) -> list[OutputInfoDict]:
     """analyze and process piped raw outputs
 
@@ -1780,6 +1748,24 @@ def process_raw_outputs(
 
         # finalize each output streams and identify the output formats
         add_url(args, "output", None, {**opts, **more_opts})
+
+    # if additional (encoded) outputs are specified, append them to ffmpeg args
+    # and output info
+
+    if extra_outputs is not None:
+        try:
+            stream_info.extend(
+                process_url_outputs(
+                    args,
+                    input_info,
+                    extra_outputs,
+                    {},
+                    skip_automapping=True,
+                    no_pipe=True,
+                )
+            )
+        except FFmpegioNoPipeAllowed:
+            raise FFmpegioError("extra_outputs cannot be piped out.")
 
     return stream_info
 

@@ -65,7 +65,7 @@ def create(
         axis in the first dimension. (since v0.12.0) The shape is default to 1D
         if data is monaural.
 
-    .. seealso:: 
+    .. seealso::
         https://ffmpeg.org/ffmpeg-filters.html#Audio-Sources for available
         audio source filters
 
@@ -151,17 +151,9 @@ def read(
 
     """
 
-    # use user-specified map or default ['0:a:0'] map if filter_complex is not set
-    output_stream = options.pop("map", None)
-    output_map = (
-        (None if "filter_complex" in options else ["0:a:0"])
-        if output_stream is None
-        else [output_stream]
-    )
-
     # initialize FFmpeg argument dict and get input & output information
     args, input_info, output_info = configure.init_media_read(
-        url, output_map, options, extra_outputs, squeeze
+        url, [("a", {})], options, extra_outputs, squeeze
     )
 
     if output_info is None:
@@ -301,7 +293,7 @@ def filter(
     args, input_info, output_info = configure.init_media_filter(
         [{"ar": input_rate}],
         extra_inputs,
-        None,
+        [("a", {})],
         extra_outputs,
         options,
         squeeze,
@@ -327,7 +319,7 @@ def detect(
     progress: ProgressCallable | None = None,
     show_log: bool | None = None,
     **options,
-)->tuple[AudioLog]:
+) -> tuple[AudioLog]:
     """detect audio stream features
 
     :param url: audio file url

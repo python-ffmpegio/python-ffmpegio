@@ -1427,7 +1427,14 @@ class StdFFmpegRunner(SISOMixin, BaseFFmpegRunner):
             "input_urls": [input_urls]
             if utils.is_valid_input(input_urls)
             else input_urls,
-            "output_streams": [output_stream],
+            "output_streams": [
+                (
+                    None,
+                    output_stream
+                    if isinstance(output_stream, dict)
+                    else {"map": output_stream},
+                )
+            ],
             "options": options,
             "extra_outputs": extra_outputs,
             "squeeze": squeeze,
@@ -1620,7 +1627,7 @@ class PipedFFmpegRunner(BaseFFmpegRunner):
     def open_media_reader(
         input_urls: Sequence[FFmpegInputUrlComposite | FFmpegInputOptionTuple],
         output_streams: (
-            str | FFmpegOptionDict | Sequence[str | FFmpegOptionDict] | None
+            Sequence[str | FFmpegOptionDict] | None
         ) = None,
         options: FFmpegOptionDict | None = None,
         squeeze: bool = False,
@@ -1638,9 +1645,9 @@ class PipedFFmpegRunner(BaseFFmpegRunner):
         overwrite: bool | None = None,
         sp_kwargs: dict | None = None,
     ) -> PipedFFmpegRunner:
-        output_streams = utils.expand_raw_output_streams(
-            output_streams, input_urls, options
-        )
+        # output_streams = utils.expand_raw_output_streams(
+        #     output_streams, input_urls, options
+        # )
         init_kws: MediaReadKwsDict = {
             "input_urls": [input_urls]
             if utils.is_valid_input(input_urls)
