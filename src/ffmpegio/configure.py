@@ -1257,99 +1257,176 @@ def config_output_maps(
 
     """
 
-    gopts = args["global_options"]
-
     # analyze complex filtergraph
-    optname = utils.find_filter_complex_option(gopts)
-    if optname is None:
-        fg_info = None
-    else:
-        if optname in ("/filter_complex", "/lavfi", "filter_complex_script"):
-            raise NotImplementedError(
-                "filtergraph on a file is not yet supported. All output video streams must have `r`, `s`, and `pix_fmt` options defined."
-                "Likewise, all output audio streams mjust have `ar`, `ac`, and `sample_fmt` options defined."
-            )
+    optname = utils.find_filter_complex_option(args["global_options"])
+    return (
+        config_output_maps_from_inputs(
+            args, input_info, automap, url_outputs, raw_outputs
+        )
+        if optname is None
+        else config_output_maps_from_filtergraph(
+            args, optname, input_info, automap, url_outputs, raw_outputs
+        )
+    )
 
-        # update the filtergraph option as the filtergraph pads may have received names
-        gopts[optname], fg_info = utils.analyze_complex_filtergraphs(
-            gopts[optname], args["inputs"], input_info
+
+def config_output_maps_from_inputs(
+    args: FFmpegArgs,
+    input_info: list[RawInputInfoDict | EncodedInputInfoDict],
+    automap: Literal["raw", "url", False],
+    url_outputs: list[FFmpegOutputOptionTuple] | None,
+    raw_outputs: list[tuple[Literal["a", "v"] | None, FFmpegOptionDict]] | None,
+) -> tuple[list[FFmpegOutputOptionTuple], list[FFmpegOptionDict]]:
+    """_summary_
+
+    :param args: _description_
+    :param input_info: _description_
+    :param automap: _description_
+    :param url_outputs: _description_
+    :param raw_outputs: _description_
+    :raises FFmpegioError: _description_
+    :raises FFmpegioError: _description_
+    :raises ValueError: _description_
+    :return: _description_
+
+    raw_outputs:
+
+        * None: only url_outputs
+        * []: automatically map all audio and video input streams
+        * [(otype, opts)]: single output
+          - [(None, opts)]: opts['map'] must exist
+          - [('a'|'v', opts)] with opts['map']: check opts['map'] yields correct stream type
+          - [('a'|'v', opts)] without opts['map']: assign opts['map'] = 'a:0'|'v:0'
+        * [(otype1, opts1), (otype2, opts2), ...]: multiple outputs
+          - [(None, opts#)]: opts['map'] must exist
+          - [('a'|'v', opts#)] with opts#['map']: check opts['map'] yields correct stream type
+          - [('a'|'v', opts#)] without opts#['map']: map next available stream, recycle if needed
+
+    url_outputs:
+
+        * None: only raw outputs
+        * [] and raw_outputs==None: automatically map all audio and video input streams
+        * [] and raw_outputs!=None: no url outputs
+        * [(url1, opts1), (url2, opts2), ...]: let ffmpeg decide what to do
+
+    """
+    # no filtergraph, only mapping input streams to output
+    if raw_outputs is not None:
+        # make sure every output has map option
+        if any("map" not in opts for opts in raw_outputs):
+            raise FFmpegioError("All raw output stream dicts must contain a map item.")
+
+    # scan raw_outputs
+    automap = False
+    multiple_output = False
+    if raw_outputs is not None:
+        if automap := len(raw_outputs) == 0:
+            ...
+        elif multiple_output := len(raw_outputs) > 1:
+            for otype, opts in raw_outputs:
+                if otype is None:
+                    if "map" not in opts:
+                        raise FFmpegioError(
+                            "Raw output stream must have the map option when its media type is not specified."
+                        )
+                elif otype in "av":
+                    if "map" in opts:
+                        ...
+                    else:
+                        ...
+                else:
+                    raise ValueError("Unknown raw output stream type.")
+
+    elif automap:
+        # create raw outputs for all input streams
+
+        # list all the available input streams
+        raw_outputs = [
+            {"map": f"{i}:{st_spec}"}
+            for i, ((url, opts), info) in enumerate(zip(args["inputs"], input_info))
+            for j, st_spec in utils.input_file_stream_specs(
+                url, None, opts or {}, info
+            ).items()
+            if st_spec[0] in "av"
+        ]
+
+    return url_outputs, raw_outputs
+
+
+def config_output_maps_from_filtergraph(
+    args: FFmpegArgs,
+    filter_complex: str,
+    input_info: list[RawInputInfoDict | EncodedInputInfoDict],
+    automap: Literal["raw", "url", False],
+    url_outputs: list[FFmpegOutputOptionTuple] | None,
+    raw_outputs: list[tuple[Literal["a", "v"] | None, FFmpegOptionDict]] | None,
+) -> tuple[list[FFmpegOutputOptionTuple], list[FFmpegOptionDict]]:
+
+    if filter_complex in ("/filter_complex", "/lavfi", "filter_complex_script"):
+        raise NotImplementedError(
+            "filtergraph on a file is not yet supported. All output video streams must have `r`, `s`, and `pix_fmt` options defined."
+            "Likewise, all output audio streams mjust have `ar`, `ac`, and `sample_fmt` options defined."
         )
 
-    if fg_info is None:
-        # no filtergraph, only mapping input streams to output
-        if raw_outputs is not None:
-            # make sure every output has map option
-            if any("map" not in opts for opts in raw_outputs):
+    # update the filtergraph option as the filtergraph pads may have received names
+    gopts = args["global_options"]
+    gopts[filter_complex], fg_info = utils.analyze_complex_filtergraphs(
+        gopts[filter_complex], args["inputs"], input_info
+    )
+
+    # filtergraphs
+
+    # gather all the filter output labels
+    link_labels = set(fg_info)
+
+    # gather map options of all user specified output option dicts
+    # map must be defined for all output option dict but the mapped stream
+    # does not need to be a link label (could be an input stream)
+
+    if raw_outputs is not None:
+        for opts in raw_outputs:
+            map_opt = opts.get("map")
+            if map_opt is None:
                 raise FFmpegioError(
-                    "All raw output stream dicts must contain a map item."
+                    "All raw output option dicts must contain a map item."
                 )
-        elif automap:
-            # create raw outputs for all input streams
+            link_labels.discard(map_opt)
 
-            # list all the available input streams
-            raw_outputs = [
-                {"map": f"{i}:{st_spec}"}
-                for i, ((url, opts), info) in enumerate(zip(args["inputs"], input_info))
-                for j, st_spec in utils.input_file_stream_specs(
-                    url, None, opts or {}, info
-                ).items()
-                if st_spec[0] in "av"
-            ]
-
-    else:
-        # filtergraphs
-
-        # gather all the filter output labels
-        link_labels = set(fg_info)
-
-        # gather map options of all user specified output option dicts
-        # map must be defined for all output option dict but the mapped stream
-        # does not need to be a link label (could be an input stream)
-
-        if raw_outputs is not None:
-            for opts in raw_outputs:
-                map_opt = opts.get("map")
-                if map_opt is None:
+    url_target = None
+    if url_outputs is not None:
+        for i, (_, opts) in enumerate(url_outputs):
+            map_opt = opts.get("map")
+            if map_opt is None:
+                if url_target is None and automap == "url":
+                    url_target = i
+                else:
                     raise FFmpegioError(
-                        "All raw output option dicts must contain a map item."
+                        "All extra_output option dicts must contain a map item."
                     )
-                link_labels.discard(map_opt)
+            link_labels.discard(map_opt)
 
-        url_target = None
-        if url_outputs is not None:
-            for i, (_, opts) in enumerate(url_outputs):
-                map_opt = opts.get("map")
-                if map_opt is None:
-                    if url_target is None and automap == "url":
-                        url_target = i
-                    else:
-                        raise FFmpegioError(
-                            "All extra_output option dicts must contain a map item."
-                        )
-                link_labels.discard(map_opt)
+    # if there are unused link labels and automap is enabled
+    if len(link_labels):
+        if automap is False:
+            raise FFmpegioError(
+                f"Following filtergraph output link labels are not mapped: {link_labels}"
+            )
 
-        # if there are unused link labels and automap is enabled
-        if len(link_labels):
-            if automap is False:
+        if automap == "url":
+            if url_target is None:
                 raise FFmpegioError(
-                    f"Following filtergraph output link labels are not mapped: {link_labels}"
+                    "No output url option dict without a map option is available."
                 )
-
-            if automap == "url":
-                if url_target is None:
-                    raise FFmpegioError(
-                        "No output url option dict without a map option is available."
-                    )
-                url, opts = url_outputs[i]
-                opts = {**opts, "map": list(link_labels)}
-                url_outputs[i] = (url, opts)
-            elif automap == "raw":
-                if raw_outputs is None:
-                    raw_outputs = []
-                for label in link_labels:
-                    raw_outputs.append({"map": label})
-            else:
-                raise ValueError(f"unknown value: {automap=}")
+            url, opts = url_outputs[i]
+            opts = {**opts, "map": list(link_labels)}
+            url_outputs[i] = (url, opts)
+        elif automap == "raw":
+            if raw_outputs is None:
+                raw_outputs = []
+            for label in link_labels:
+                raw_outputs.append({"map": label})
+        else:
+            raise ValueError(f"unknown value: {automap=}")
 
     return url_outputs, raw_outputs
 

@@ -285,7 +285,6 @@ def filter(
         if extra_inputs is None and extra_outputs is None:
             # guaranteed SISO filtering
             options["filter:a"] = expr
-            options["map"] = "0:a:0"
         else:
             options["filter_complex"] = expr
 
