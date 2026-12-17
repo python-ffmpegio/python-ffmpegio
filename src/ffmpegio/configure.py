@@ -1211,10 +1211,14 @@ def resolve_raw_output_streams(
 def config_output_maps(
     args: FFmpegArgs,
     input_info: list[RawInputInfoDict | EncodedInputInfoDict],
-    automap: Literal["raw", "url", False],
     url_outputs: list[FFmpegOutputOptionTuple] | None,
     raw_outputs: list[tuple[Literal["a", "v"] | None, FFmpegOptionDict]] | None,
-) -> tuple[list[FFmpegOutputOptionTuple], list[FFmpegOptionDict]]:
+    default_options: FFmpegOptionDict,
+) -> tuple[
+    list[FFmpegOutputOptionTuple] | None,
+    list[FFmpegOptionDict] | None,
+    list[dict[str, Any]] | None,
+]:
     """analyze and map inputs/filtergraph outputs to outputs
 
     :param args: FFmpeg argument dict with :code:`args['inputs']` and
@@ -1261,11 +1265,11 @@ def config_output_maps(
     optname = utils.find_filter_complex_option(args["global_options"])
     return (
         config_output_maps_from_inputs(
-            args, input_info, automap, url_outputs, raw_outputs
+            args, input_info, url_outputs, raw_outputs, default_options
         )
         if optname is None
         else config_output_maps_from_filtergraph(
-            args, optname, input_info, automap, url_outputs, raw_outputs
+            args, optname, input_info, url_outputs, raw_outputs, default_options
         )
     )
 
@@ -1273,10 +1277,10 @@ def config_output_maps(
 def config_output_maps_from_inputs(
     args: FFmpegArgs,
     input_info: list[RawInputInfoDict | EncodedInputInfoDict],
-    automap: Literal["raw", "url", False],
     url_outputs: list[FFmpegOutputOptionTuple] | None,
     raw_outputs: list[tuple[Literal["a", "v"] | None, FFmpegOptionDict]] | None,
-) -> tuple[list[FFmpegOutputOptionTuple], list[FFmpegOptionDict]]:
+    default_options: FFmpegOptionDict | None,
+) -> tuple[list[FFmpegOptionDict] | None, list[dict[str, Any]] | None]:
     """_summary_
 
     :param args: _description_
@@ -1305,11 +1309,26 @@ def config_output_maps_from_inputs(
     url_outputs:
 
         * None: only raw outputs
-        * [] and raw_outputs==None: automatically map all audio and video input streams
-        * [] and raw_outputs!=None: no url outputs
-        * [(url1, opts1), (url2, opts2), ...]: let ffmpeg decide what to do
+        * If opts['map'] is missing and raw_outputs==None automatically map
+            all the audio and video input streams
+        * Otherwise, let ffmpeg decide what to do (auto-select up-to one video
+            and one audio streams per output if map option is not set)
 
     """
+
+    def iter_input_streams(map_opt: str | None = None):
+
+        def iter_st(url, opts, info, sspec: str | None = None):
+            yield from utils.input_file_stream_specs(
+                url, None, opts or {}, info
+            ).items()
+
+
+
+        for i, ((url, opts), info) in enumerate(zip(args["inputs"], input_info)):
+            for j, st_spec in iter_st(url, opts, info, sspec):
+                yield i, info, j, st_spec
+
     # no filtergraph, only mapping input streams to output
     if raw_outputs is not None:
         # make sure every output has map option
@@ -1317,12 +1336,32 @@ def config_output_maps_from_inputs(
             raise FFmpegioError("All raw output stream dicts must contain a map item.")
 
     # scan raw_outputs
-    automap = False
+    automap_raw = False
     multiple_output = False
     if raw_outputs is not None:
-        if automap := len(raw_outputs) == 0:
-            ...
-        elif multiple_output := len(raw_outputs) > 1:
+        # if no filtergraph, get all video & audio streams from all the input urls
+        for i, info, j, st_spec in iter_input_streams():
+            spec = f"{i}:{st_spec}"
+            stream_opts.append({**default_options, "map": spec})
+            stream_info.append(
+                {
+                    "user_map": spec,
+                    "media_type": "audio" if st_spec[0] == "a" else "video",
+                    "input_file_id": i,
+                    "input_stream_id": j,
+                }
+            )
+        if multiple_output := len(raw_outputs) > 1:
+            # list all the available input streams
+            raw_outputs = [
+                {"map": f"{i}:{st_spec}"}
+                for i, ((url, opts), info) in enumerate(zip(args["inputs"], input_info))
+                for j, st_spec in utils.input_file_stream_specs(
+                    url, None, opts or {}, info
+                ).items()
+                if st_spec[0] in "av"
+            ]
+
             for otype, opts in raw_outputs:
                 if otype is None:
                     if "map" not in opts:
@@ -1337,20 +1376,16 @@ def config_output_maps_from_inputs(
                 else:
                     raise ValueError("Unknown raw output stream type.")
 
-    elif automap:
-        # create raw outputs for all input streams
+    elif url_outputs is not None and any(
+        "map" not in opts for url, opts in url_outputs
+    ):
+        # for media.write and PipedFFmpegRunner
+        # - if map option is missing for an output url, assign all input streams
+        map_opt = [f"{i}:{j}" for i, info, j, st_spec in iter_input_streams()]
+        url_outputs = [(url, {"map": map_opt, **opts}) for url, opts in url_outputs]
+        stream_info = None
 
-        # list all the available input streams
-        raw_outputs = [
-            {"map": f"{i}:{st_spec}"}
-            for i, ((url, opts), info) in enumerate(zip(args["inputs"], input_info))
-            for j, st_spec in utils.input_file_stream_specs(
-                url, None, opts or {}, info
-            ).items()
-            if st_spec[0] in "av"
-        ]
-
-    return url_outputs, raw_outputs
+    return url_outputs, raw_outputs, stream_info
 
 
 def config_output_maps_from_filtergraph(
@@ -1360,7 +1395,12 @@ def config_output_maps_from_filtergraph(
     automap: Literal["raw", "url", False],
     url_outputs: list[FFmpegOutputOptionTuple] | None,
     raw_outputs: list[tuple[Literal["a", "v"] | None, FFmpegOptionDict]] | None,
-) -> tuple[list[FFmpegOutputOptionTuple], list[FFmpegOptionDict]]:
+    default_options: FFmpegOptionDict,
+) -> tuple[
+    list[FFmpegOutputOptionTuple] | None,
+    list[FFmpegOptionDict] | None,
+    list[dict[str, Any]] | None,
+]:
 
     if filter_complex in ("/filter_complex", "/lavfi", "filter_complex_script"):
         raise NotImplementedError(
@@ -2017,7 +2057,7 @@ def process_url_outputs(
         # some output file is missing `map` option
         # add all input streams or all complex filter outputs
 
-        outputs = config_output_maps(args, input_info, "url", outputs)[0]
+        outputs = config_output_maps(args, input_info, outputs, None, None)[0]
 
     output_info_list = [None] * len(urls)
     for i, (url, opts) in enumerate(outputs):  # add outputs
