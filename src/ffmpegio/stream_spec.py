@@ -66,7 +66,7 @@ class InputMapOptionDict(TypedDict):
 class GraphMapOptionDict(TypedDict):
     """Parsed dict of FFmpeg -map option, when mapping filtergraph output(s)"""
 
-    linklabel: str | None  # link label of output of a filtergraph
+    linklabel: str  # link label of output of a filtergraph
 
 
 MapOptionDict = Union[InputMapOptionDict, GraphMapOptionDict]

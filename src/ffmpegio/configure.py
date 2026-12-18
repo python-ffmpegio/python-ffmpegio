@@ -29,11 +29,11 @@ from __future__ import annotations
 import logging
 import re
 import subprocess as fp
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Sequence
 from contextlib import ExitStack
 from functools import cache
-from itertools import count
+from itertools import count, cycle
 
 from namedpipe import NPopen
 
@@ -1279,8 +1279,11 @@ def config_output_maps_from_inputs(
     input_info: list[RawInputInfoDict | EncodedInputInfoDict],
     url_outputs: list[FFmpegOutputOptionTuple] | None,
     raw_outputs: list[tuple[Literal["a", "v"] | None, FFmpegOptionDict]] | None,
-    default_options: FFmpegOptionDict | None,
-) -> tuple[list[FFmpegOptionDict] | None, list[dict[str, Any]] | None]:
+) -> tuple[
+    list[FFmpegOutputOptionTuple] | None,
+    list[FFmpegOptionDict],
+    list[RawOutputInfoDict],
+]:
     """_summary_
 
     :param args: _description_
@@ -1316,65 +1319,86 @@ def config_output_maps_from_inputs(
 
     """
 
-    def iter_input_streams(map_opt: str | None = None):
+    @cache
+    def iter_input_streams(
+        media_type: Literal["a", "v"] | None,
+        map_option: str | None,
+        loop: bool,
+    ):
 
-        def iter_st(url, opts, info, sspec: str | None = None):
-            yield from utils.input_file_stream_specs(
-                url, None, opts or {}, info
-            ).items()
+        def iter_streams_in_file(file_id, url, opts, info, stream_spec):
+            for j, st_spec in utils.input_file_stream_specs(
+                url, stream_spec, opts, info
+            ).items():
+                if media_type is None or st_spec[0] == media_type:
+                    yield file_id, info, j, st_spec
 
+        if map_option is None:
+            # loop all files
+            def iter_all_files():
+                for i, ((url, opts), info) in enumerate(
+                    zip(args["inputs"], input_info)
+                ):
+                    for j, st_spec in iter_streams_in_file(i, url, opts, info):
+                        yield i, info, j, st_spec
 
+            it = iter_all_files()
 
-        for i, ((url, opts), info) in enumerate(zip(args["inputs"], input_info)):
-            for j, st_spec in iter_st(url, opts, info, sspec):
-                yield i, info, j, st_spec
+        else:
+            # loop streams matching the specific map option
+            map_d = parse_map_option(map_option)
+            if "linklabel" in map_d:
+                raise FFmpegioError("%s is an invalid map option.", map_d["linklabel"])
+            input_id = map_d["input_file_id"]
+            url, inopts = args["inputs"][input_id]
+            stream_spec = map_d.get("stream_specifier", None)
 
-    # no filtergraph, only mapping input streams to output
+            def iter_one_file():
+                for j, st_spec in utils.input_file_stream_specs(
+                    url, stream_spec, opts or {}, info
+                ).items():
+                    if media_type is None or st_spec[0] == media_type:
+                        yield i, info, j, st_spec
+
+            it = iter_one_file()
+
+        return cycle(it) if loop else it
+
+    stream_outputs = []
+    stream_info = []
+
     if raw_outputs is not None:
-        # make sure every output has map option
-        if any("map" not in opts for opts in raw_outputs):
-            raise FFmpegioError("All raw output stream dicts must contain a map item.")
+        # scan for mapped streams, if yielding multiple streams, pick the first one
+        user_map_counts = defaultdict(count)
 
-    # scan raw_outputs
-    automap_raw = False
-    multiple_output = False
-    if raw_outputs is not None:
-        # if no filtergraph, get all video & audio streams from all the input urls
-        for i, info, j, st_spec in iter_input_streams():
-            spec = f"{i}:{st_spec}"
-            stream_opts.append({**default_options, "map": spec})
+        for otype, opts in raw_outputs:
+            if "map" not in opts and otype is None:
+                raise FFmpegioError(
+                    "A raw output stream dict of unknown media type must contain a map item."
+                )
+
+            try:
+                i, info, j, st_spec = next(
+                    iter_input_streams(otype, opts.get("map", None), loop=True)
+                )
+            except StopIteration as e:
+                raise FFmpegioError(
+                    "map option (%s) does not yield any matching input stream."
+                ) from e
+
+            i, info, j, st_spec = next(iter_input_streams(otype, None, loop=True))
+
+            stream_outputs.append((otype, {**opts, "map": f"{i}:{j}"}))
+            user_map = f"{i}:{st_spec}"
+            map_id = next(user_map_counts[user_map])
             stream_info.append(
                 {
-                    "user_map": spec,
+                    "user_map": f"{user_map}@{map_id}",
                     "media_type": "audio" if st_spec[0] == "a" else "video",
                     "input_file_id": i,
                     "input_stream_id": j,
                 }
             )
-        if multiple_output := len(raw_outputs) > 1:
-            # list all the available input streams
-            raw_outputs = [
-                {"map": f"{i}:{st_spec}"}
-                for i, ((url, opts), info) in enumerate(zip(args["inputs"], input_info))
-                for j, st_spec in utils.input_file_stream_specs(
-                    url, None, opts or {}, info
-                ).items()
-                if st_spec[0] in "av"
-            ]
-
-            for otype, opts in raw_outputs:
-                if otype is None:
-                    if "map" not in opts:
-                        raise FFmpegioError(
-                            "Raw output stream must have the map option when its media type is not specified."
-                        )
-                elif otype in "av":
-                    if "map" in opts:
-                        ...
-                    else:
-                        ...
-                else:
-                    raise ValueError("Unknown raw output stream type.")
 
     elif url_outputs is not None and any(
         "map" not in opts for url, opts in url_outputs
@@ -1383,23 +1407,20 @@ def config_output_maps_from_inputs(
         # - if map option is missing for an output url, assign all input streams
         map_opt = [f"{i}:{j}" for i, info, j, st_spec in iter_input_streams()]
         url_outputs = [(url, {"map": map_opt, **opts}) for url, opts in url_outputs]
-        stream_info = None
 
-    return url_outputs, raw_outputs, stream_info
+    return url_outputs, stream_outputs, stream_info
 
 
 def config_output_maps_from_filtergraph(
     args: FFmpegArgs,
     filter_complex: str,
     input_info: list[RawInputInfoDict | EncodedInputInfoDict],
-    automap: Literal["raw", "url", False],
     url_outputs: list[FFmpegOutputOptionTuple] | None,
     raw_outputs: list[tuple[Literal["a", "v"] | None, FFmpegOptionDict]] | None,
-    default_options: FFmpegOptionDict,
 ) -> tuple[
     list[FFmpegOutputOptionTuple] | None,
-    list[FFmpegOptionDict] | None,
-    list[dict[str, Any]] | None,
+    list[FFmpegOptionDict],
+    list[RawOutputInfoDict],
 ]:
 
     if filter_complex in ("/filter_complex", "/lavfi", "filter_complex_script"):
