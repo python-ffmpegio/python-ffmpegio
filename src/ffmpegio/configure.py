@@ -1213,7 +1213,6 @@ def config_output_maps(
     input_info: list[RawInputInfoDict | EncodedInputInfoDict],
     url_outputs: list[FFmpegOutputOptionTuple] | None,
     raw_outputs: list[tuple[Literal["a", "v"] | None, FFmpegOptionDict]] | None,
-    default_options: FFmpegOptionDict,
 ) -> tuple[
     list[FFmpegOutputOptionTuple] | None,
     list[FFmpegOptionDict] | None,
@@ -1364,41 +1363,52 @@ def config_output_maps_from_inputs(
 
         return cycle(it) if loop else it
 
-    stream_outputs = []
-    stream_info = []
-
     if raw_outputs is not None:
-        # scan for mapped streams, if yielding multiple streams, pick the first one
-        user_map_counts = defaultdict(count)
+        stream_outputs = []
+        stream_info = []
+        if len(raw_outputs):
+            # scan for mapped streams, if yielding multiple streams, pick the first one
+            user_map_counts = defaultdict(count)
 
-        for otype, opts in raw_outputs:
-            if "map" not in opts and otype is None:
-                raise FFmpegioError(
-                    "A raw output stream dict of unknown media type must contain a map item."
+            for otype, opts in raw_outputs:
+                if "map" not in opts and otype is None:
+                    raise FFmpegioError(
+                        "A raw output stream dict of unknown media type must contain a map item."
+                    )
+
+                # pick only one stream matching the given stream spec
+                try:
+                    i, info, j, st_spec = next(
+                        iter_input_streams(otype, opts.get("map", None), loop=True)
+                    )
+                except StopIteration as e:
+                    raise FFmpegioError(
+                        "map option (%s) does not yield any matching input stream."
+                    ) from e
+
+                stream_outputs.append((otype, {**opts, "map": f"{i}:{j}"}))
+                user_map = f"{i}:{st_spec}"
+                map_id = next(user_map_counts[user_map])
+                stream_info.append(
+                    {
+                        "user_map": f"{user_map}@{map_id}" if map_id else user_map,
+                        "media_type": "audio" if st_spec[0] == "a" else "video",
+                        "input_file_id": i,
+                        "input_stream_id": j,
+                    }
                 )
-
-            try:
-                i, info, j, st_spec = next(
-                    iter_input_streams(otype, opts.get("map", None), loop=True)
+        else:
+            # no streams are defined, auto-map all input streams to be output
+            for i, info, j, st_spec in iter_input_streams(None, None, loop=False):
+                stream_outputs.append((otype, {**opts, "map": f"{i}:{j}"}))
+                stream_info.append(
+                    {
+                        "user_map": f"{i}:{st_spec}",
+                        "media_type": "audio" if st_spec[0] == "a" else "video",
+                        "input_file_id": i,
+                        "input_stream_id": j,
+                    }
                 )
-            except StopIteration as e:
-                raise FFmpegioError(
-                    "map option (%s) does not yield any matching input stream."
-                ) from e
-
-            i, info, j, st_spec = next(iter_input_streams(otype, None, loop=True))
-
-            stream_outputs.append((otype, {**opts, "map": f"{i}:{j}"}))
-            user_map = f"{i}:{st_spec}"
-            map_id = next(user_map_counts[user_map])
-            stream_info.append(
-                {
-                    "user_map": f"{user_map}@{map_id}",
-                    "media_type": "audio" if st_spec[0] == "a" else "video",
-                    "input_file_id": i,
-                    "input_stream_id": j,
-                }
-            )
 
     elif url_outputs is not None and any(
         "map" not in opts for url, opts in url_outputs
@@ -1407,6 +1417,8 @@ def config_output_maps_from_inputs(
         # - if map option is missing for an output url, assign all input streams
         map_opt = [f"{i}:{j}" for i, info, j, st_spec in iter_input_streams()]
         url_outputs = [(url, {"map": map_opt, **opts}) for url, opts in url_outputs]
+        stream_outputs = None
+        stream_info = None
 
     return url_outputs, stream_outputs, stream_info
 
@@ -1435,38 +1447,41 @@ def config_output_maps_from_filtergraph(
         gopts[filter_complex], args["inputs"], input_info
     )
 
-    # filtergraphs
-
     # gather all the filter output labels
     link_labels = set(fg_info)
 
-    # gather map options of all user specified output option dicts
-    # map must be defined for all output option dict but the mapped stream
-    # does not need to be a link label (could be an input stream)
+    if raw_outputs is None:
+        stream_outputs = None
+        stream_info = None
+    else:
+        stream_outputs = []
+        stream_info = []
+        for _, opts in raw_outputs:
+            link_labels.discard(opts.get("map"))
 
-    if raw_outputs is not None:
-        for opts in raw_outputs:
-            map_opt = opts.get("map")
-            if map_opt is None:
-                raise FFmpegioError(
-                    "All raw output option dicts must contain a map item."
-                )
-            link_labels.discard(map_opt)
-
-    url_target = None
     if url_outputs is not None:
-        for i, (_, opts) in enumerate(url_outputs):
+        for _, opts in url_outputs:
             map_opt = opts.get("map")
-            if map_opt is None:
-                if url_target is None and automap == "url":
-                    url_target = i
-                else:
-                    raise FFmpegioError(
-                        "All extra_output option dicts must contain a map item."
-                    )
-            link_labels.discard(map_opt)
+            if isinstance(map_opt, str):
+                link_labels.discard(map_opt)
+            else:
+                for mopt in map_opt:
+                    link_labels.discard(mopt)
 
     # if there are unused link labels and automap is enabled
+    if raw_outputs is not None:
+
+        # return all filtergraph outputs
+        for linklabel, info in fg_info.items():
+            stream_opts.append({**options, "map": linklabel})
+            stream_info.append(
+                {
+                    "user_map": linklabel[1:-1],
+                    "media_type": info["media_type"],
+                    "linklabel": linklabel,
+                }
+            )
+
     if len(link_labels):
         if automap is False:
             raise FFmpegioError(

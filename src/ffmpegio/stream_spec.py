@@ -392,7 +392,10 @@ def parse_map_option(
 
 
 def is_map_option(
-    spec: str, allow_missing_file_id: bool = False, unique_stream: bool = False
+    spec: str,
+    allow_missing_file_id: bool = False,
+    unique_stream: bool = False,
+    linklabel_only: bool = False,
 ) -> bool:
     """True if valid map option string
 
@@ -404,10 +407,14 @@ def is_map_option(
 
     try:
         opt = parse_map_option(
-            spec, input_file_id=0 if allow_missing_file_id else None, parse_stream=True
+            spec,
+            input_file_id=0 if allow_missing_file_id else None,
+            parse_stream=not linklabel_only,
         )
         if unique_stream:
-            return "stream_id" in opt["stream_specifier"]
+            return "linklabel" in opt or "stream_id" in opt["stream_specifier"]
+        if linklabel_only:
+            return "linklabel" in opt
     except Exception:
         return False
     else:
