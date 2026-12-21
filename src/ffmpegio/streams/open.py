@@ -1138,7 +1138,7 @@ def _process_raw_output_args(
 ) -> tuple[
     set[str],
     bool,
-    list[FFmpegOptionDict],
+    list[tuple[Literal["a", "v"], FFmpegOptionDict]],
     Sequence[FFmpegOutputOptionTuple] | None,
     bool,
 ]:
@@ -1156,48 +1156,38 @@ def _process_raw_output_args(
     nout = len(out_types)
     single_output = nout == 1  # single encoded stream
 
-    output_streams = None
+    st = None
     extra_outputs = kwargs.pop("extra_outputs", None)
     squeeze = kwargs.pop("squeeze", None)
 
-    used_kws = set(["extra_outputs", "squeeze"])
+    used_kws = {"extra_outputs", "squeeze"}
     if single_output:
         used_kws.add("output_streams")
     else:
-        output_streams = kwargs.pop("output_streams", None)
+        st = kwargs.pop("output_streams", None)
 
-    if isinstance(output_streams, (str, dict)):
-        output_streams = [output_streams]
+    if isinstance(st, (str, dict)):
+        st = [st]
 
+    output_streams = []
     if len(out_types) == 0:  # autodetect
         single_output = False  # -> multi-output
     else:
         # resolve the output streams
         nout = len(out_types)
 
-        if output_streams is None:
-            output_streams = [{} for _ in range(nout)]
+        if st is None:
+            output_streams = [(otype, {}) for otype in out_types]
         elif nout != len(output_streams):
             raise ValueError(
                 "number of outputs in mode does not match the number of output options specified."
             )
         else:
             output_streams = [
-                {**s} if isinstance(s, dict) else s for s in output_streams
+                (otype, s if isinstance(s, dict) else {"map": s})
+                for otype, s in zip(out_types, st)
             ]
 
-        if (
-            "map" not in kwargs
-            and nin == 1
-            and not utils.find_filter_complex_option(kwargs)
-        ):
-            stream_counts = {"a": 0, "v": 0}
-            for mtype, opts in zip(out_types, output_streams):
-                st = stream_counts[mtype]
-                stream_counts[mtype] += 1
-
-                if isinstance(opts, dict) and "map" not in opts:
-                    opts["map"] = f"0:{mtype}:{st}"
     return used_kws, single_output, output_streams, extra_outputs, squeeze
 
 

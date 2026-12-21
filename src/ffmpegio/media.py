@@ -179,8 +179,25 @@ def read(
 
     """
 
+    if len(streams) == 0 and "map" in options:
+        map_opt = options.pop("map")
+        streams = (
+            [{"map": map_opt}]
+            if isinstance(map_opt, str)
+            else [{"map": opt} for opt in map_opt]
+        )
+
     args, input_info, output_info = configure.init_media_read(
-        url, streams, options, extra_outputs, squeeze
+        url,
+        [
+            (st, {})
+            if st in ("a", "v")
+            else (None, st if isinstance(st, dict) else {"map": st})
+            for st in streams
+        ],
+        options,
+        extra_outputs,
+        squeeze,
     )
 
     # run FFmpeg
@@ -276,8 +293,10 @@ def filter(
     expr: str | FilterGraphObject | Sequence[str | FilterGraphObject] | None,
     input_types: Sequence[Literal["a", "v"]],
     *input_args: tuple[RawStreamDef, ...],
-    output_streams: str | FFmpegOptionDict | Sequence[str | FFmpegOptionDict] | None,
-    extra_inputs: (list[FFmpegInputUrlNoPipe | FFmpegNoPipeInputOptionTuple] | None) = None,
+    output_options: Sequence[FFmpegOptionDict] | None = None,
+    extra_inputs: (
+        list[FFmpegInputUrlNoPipe | FFmpegNoPipeInputOptionTuple] | None
+    ) = None,
     extra_outputs: (
         list[FFmpegOutputUrlNoPipe | FFmpegNoPipeOutputOptionTuple] | None
     ) = None,
@@ -297,7 +316,9 @@ def filter(
                        (video) followed by a data blob or a tuple of a data blob
                        and a dict of input options. The option dict must include
                        `'ar'` (audio) or `'r'` (video) to specify the rate.
-    :param output_streams: specific options for keyed filtergraph output pads.
+    :param output_options: per-stream output options, keyed by the filtergraph
+        output labels, defaults to :code:`None`. The outputs that are not specified
+        in this dict will still be output with the default options.
     :param extra_inputs: list of additional input sources, defaults to None.
                          Each source may be url string or a pair of a url string
                          and an option dict.
@@ -331,7 +352,7 @@ def filter(
     args, input_info, output_info = configure.init_media_filter(
         input_options,
         extra_inputs,
-        output_streams,
+        [] if output_options is None else [(None, opts) for opts in output_options],
         extra_outputs,
         options,
         squeeze,

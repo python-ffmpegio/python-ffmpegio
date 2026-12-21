@@ -153,7 +153,7 @@ def test_SimpleMediaFilter():
 
     with ff.streams.SISOFFmpegFilter.create_and_open(
         {"ar": fs},
-        {"map": "[out]"},
+        (None, {"map": "[out]"}),
         options={"filter_complex": "[0:a:0]showcqt=s=vga[out]"},
         show_log=True,
         squeeze=False,
@@ -196,7 +196,7 @@ def test_MediaFilter():
 
     with ff.streams.PipedFFmpegRunner.open_media_filter(
         [{"r": fps}, {"r": fps}, {"ar": fs}, {"ar": fs}],
-        output_streams=["[out0]", {"map": "[out1]"}],
+        output_streams=[("v", {"map": "[out0]"}), ("v", {"map": "[out1]"})],
         options={"filter_complex": ["[0:V:0][1:V:0]vstack", "[2:a:0][3:a:0]amerge"]},
         show_log=True,
         # loglevel="debug",

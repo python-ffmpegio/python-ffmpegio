@@ -16,6 +16,7 @@ from .._typing import (
     InputInfoDict,
     InputPipeInfoDict,
     Iterator,
+    Literal,
     MediaType,
     OutputInfoDict,
     OutputPipeInfoDict,
@@ -1378,7 +1379,7 @@ class StdFFmpegRunner(SISOMixin, BaseFFmpegRunner):
     @staticmethod
     def open_simple_reader(
         input_urls: Sequence[FFmpegInputUrlComposite | FFmpegInputOptionTuple],
-        output_stream: str | FFmpegOptionDict,
+        output_stream: tuple[Literal["a", "v"], FFmpegOptionDict],
         options: FFmpegOptionDict | None = None,
         squeeze: bool = True,
         extra_outputs: (
@@ -1398,8 +1399,9 @@ class StdFFmpegRunner(SISOMixin, BaseFFmpegRunner):
             The input could also be fed by a readable file object. Multiple
             input sources could be assigned to feed a complex filtergraph.
         :param output_stream: Either an FFmpeg map option value or a dict of
-            FFmpeg output options. If dict, it must include a ``'map'`` key. The
-            ``'map'`` must resolve to only one stream.
+            FFmpeg output options. If dict, it must include a ``'map'`` key or
+            :code:`'a'` or :code:`'v'`. If :code:`'map'` yields multiple streams,
+            only the first match will be chosen.
         :param options: optional FFmpeg option dict including input, output, and
             global options. For input options, append ``'_in'`` to the end of
             FFmpeg option names.
@@ -1617,9 +1619,8 @@ class PipedFFmpegRunner(BaseFFmpegRunner):
     @staticmethod
     def open_media_reader(
         input_urls: Sequence[FFmpegInputUrlComposite | FFmpegInputOptionTuple],
-        output_streams: (
-            str | FFmpegOptionDict | Sequence[str | FFmpegOptionDict] | None
-        ) = None,
+        output_streams: Sequence[tuple[Literal["a", "v"], FFmpegOptionDict]]
+        | None = None,
         options: FFmpegOptionDict | None = None,
         squeeze: bool = False,
         extra_outputs: (
@@ -1636,14 +1637,12 @@ class PipedFFmpegRunner(BaseFFmpegRunner):
         overwrite: bool | None = None,
         sp_kwargs: dict | None = None,
     ) -> PipedFFmpegRunner:
-        output_streams = utils.expand_raw_output_streams(
-            output_streams, input_urls, options
-        )
+
         init_kws: MediaReadKwsDict = {
             "input_urls": [input_urls]
             if utils.is_valid_input(input_urls)
             else input_urls,
-            "output_streams": output_streams,
+            "output_streams": output_streams or [],
             "options": options,
             "squeeze": squeeze,
             "extra_outputs": extra_outputs,
@@ -1712,7 +1711,8 @@ class PipedFFmpegRunner(BaseFFmpegRunner):
     @staticmethod
     def open_media_filter(
         input_options: list[FFmpegOptionDict],
-        output_streams: str | FFmpegOptionDict | Sequence[FFmpegOptionDict],
+        output_streams: Sequence[tuple[Literal["a", "v"], FFmpegOptionDict]]
+        | None = None,
         options: FFmpegOptionDict | None = None,
         squeeze: bool = True,
         extra_inputs: list[FFmpegInputOptionTuple] | None = None,
@@ -1730,9 +1730,10 @@ class PipedFFmpegRunner(BaseFFmpegRunner):
         overwrite: bool | None = None,
         sp_kwargs: dict | None = None,
     ) -> PipedFFmpegRunner:
+
         init_kws: MediaFilterKwsDict = {
             "input_options": input_options,
-            "output_streams": output_streams,
+            "output_streams": output_streams or [],
             "options": options,
             "extra_inputs": extra_inputs,
             "extra_outputs": extra_outputs,
@@ -1809,7 +1810,7 @@ class PipedFFmpegRunner(BaseFFmpegRunner):
     @staticmethod
     def open_media_decoder(
         input_options: Sequence[FFmpegOptionDict],
-        output_streams: str | FFmpegOptionDict | Sequence[FFmpegOptionDict],
+        output_streams: Sequence[tuple[Literal["a", "v"] | None, FFmpegOptionDict]] | None = None,
         options: FFmpegOptionDict | None = None,
         squeeze: bool = True,
         extra_inputs: Sequence[str | tuple[str, FFmpegOptionDict]] | None = None,
@@ -1833,7 +1834,7 @@ class PipedFFmpegRunner(BaseFFmpegRunner):
 
         init_kws: MediaReadKwsDict = {
             "input_urls": input_urls,
-            "output_streams": output_streams,
+            "output_streams": output_streams or [],
             "options": options,
             "squeeze": squeeze,
             "extra_outputs": extra_outputs,
@@ -1908,7 +1909,7 @@ class SISOFFmpegFilter(SISOMixin, PipedFFmpegRunner):
     @staticmethod
     def create_and_open(
         input_options: FFmpegOptionDict,
-        output_stream: str | FFmpegOptionDict | None = None,
+        output_stream: tuple[Literal["a", "v"], FFmpegOptionDict] | None = None,
         options: FFmpegOptionDict | None = None,
         squeeze: bool = True,
         extra_inputs: (
@@ -1955,7 +1956,7 @@ class SISOFFmpegFilter(SISOMixin, PipedFFmpegRunner):
     def __init__(
         self,
         input_options: FFmpegOptionDict,
-        output_stream: str | FFmpegOptionDict | None = None,
+        output_stream: tuple[Literal["a", "v"] | None, FFmpegOptionDict],
         options: FFmpegOptionDict | None = None,
         squeeze: bool = True,
         extra_inputs: (

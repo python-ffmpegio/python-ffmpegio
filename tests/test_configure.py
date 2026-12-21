@@ -85,6 +85,21 @@ def get_output_callables(media_type):
     return configure.get_raw_output_plugin_callables(media_type)
 
 
+# prepare input
+@pytest.fixture(scope="module")
+def ffmpeg_url_inputs_mul():
+    args = configure.empty()
+    info = configure.process_url_inputs(args, [mul_url], {})
+    yield args, info
+
+
+@pytest.fixture(scope="module")
+def ffmpeg_url_inputs_vid_aud():
+    args = configure.empty()
+    info = configure.process_url_inputs(args, [vid_url, aud_url], {})
+    yield args, info
+
+
 @pytest.mark.parametrize(
     ("inputs", "input_info", "filters_complex", "ret"),
     [
@@ -93,10 +108,7 @@ def get_output_callables(media_type):
             [{"src_type": "url"}],
             None,
             (
-                [
-                    {"map": f"0:{mtype[0]}:{j}"}
-                    for (i, mtype), j in zip(mul_streams, [0, 0, 1, 1])
-                ],
+                [{"map": f"0:{j}"} for (i, mtype), j in zip(mul_streams, range(4))],
                 [
                     {
                         "user_map": f"0:{mtype[0]}:{j}",
@@ -113,7 +125,7 @@ def get_output_callables(media_type):
             [{"src_type": "url"}, {"src_type": "url"}],
             None,
             (
-                [{"map": "0:v:0"}, {"map": "1:a:0"}],
+                [{"map": "0:0"}, {"map": "1:0"}],
                 [
                     {
                         "user_map": "0:v:0",
@@ -152,7 +164,7 @@ def get_output_callables(media_type):
         ),
     ],
 )
-def test_auto_map(inputs, input_info, filters_complex, ret):
+def test_map_outputs_auto_map(inputs, input_info, filters_complex, ret):
     args = configure.empty()
     args["inputs"].extend(inputs)
     if filters_complex is not None:
@@ -160,50 +172,37 @@ def test_auto_map(inputs, input_info, filters_complex, ret):
             fgb.as_filtergraph(filters_complex), args["inputs"], input_info
         )
         args["global_options"] = {"filter_complex": filters_complex}
-    out = configure.auto_map(args, {}, input_info, filters_complex and fg_info)
-    assert out == ret
+    # test url outputs
+    out = configure.map_outputs(args, input_info, [("test.mp4", {})], None)
+    assert out[:-1] == ([("test.mp4", {"map": [r["map"] for r in ret[0]]})], None, None)
+    # test raw outputs
+    out = configure.map_outputs(args, input_info, None, [])
+    assert out[:-1] == (None, *ret)
 
 
 @pytest.mark.parametrize(
-    ("filters_complex", "ret"),
-    [(["split=n=2"], {"[out0]": "video", "[out1]": "video"})],
-)
-def test_analyze_fg_outputs(filters_complex, ret):
-    args = configure.empty({"filter_complex": filters_complex})
-    out = configure.analyze_fg_outputs(args)
-    assert out == ret
-
-
-# prepare input
-@pytest.fixture(scope="module")
-def ffmpeg_url_inputs_mul():
-    args = configure.empty()
-    info = configure.process_url_inputs(args, [mul_url], {})
-    yield args, info
-
-
-@pytest.fixture(scope="module")
-def ffmpeg_url_inputs_vid_aud():
-    args = configure.empty()
-    info = configure.process_url_inputs(args, [vid_url, aud_url], {})
-    yield args, info
-
-
-@pytest.mark.parametrize(
-    ("ffmpeg_url_inputs", "filters_complex", "stream_opts", "stream_names"),
+    ("ffmpeg_url_inputs", "filters_complex", "raw_outputs"),
     [
-        ("ffmpeg_url_inputs_mul", None, [{"map": "v"}], {}),
-        ("ffmpeg_url_inputs_vid_aud", None, [{"map": "0:v:0"}, {"map": "1:a:0"}], {}),
+        ("ffmpeg_url_inputs_mul", None, [("v", {})]),
+        (
+            "ffmpeg_url_inputs_vid_aud",
+            None,
+            [(None, {"map": "0:v:0"}), (None, {"map": "1:a:0"})],
+        ),
         (
             "ffmpeg_url_inputs_mul",
             ["split=2"],
-            [{"map": "[out0]"}, {"map": "[out1]"}, {"map": "a:0"}],
-            {0: "out0", 1: "out1"},
+            [
+                ("v", {"map": "[out0]"}),
+                ("v", {}),
+                ("a", {"map": "0:a"}),
+                ("a", {"map": "0:a:0"}),
+            ],
         ),
     ],
 )
-def test_resolve_raw_output_streams(
-    ffmpeg_url_inputs, filters_complex, stream_opts, stream_names, request
+def test_map_outputs_resolve_raw_output_streams(
+    ffmpeg_url_inputs, filters_complex, raw_outputs, request
 ):
 
     args, input_info = request.getfixturevalue(ffmpeg_url_inputs)
@@ -215,5 +214,5 @@ def test_resolve_raw_output_streams(
             fgb.as_filtergraph(filters_complex), args["inputs"], input_info
         )
         args["global_options"] = {"filter_complex": filters_complex}
-    out = configure.resolve_raw_output_streams(stream_opts, args, input_info)
+    out = configure.map_outputs(args, input_info, None, raw_outputs)
     pprint(out)

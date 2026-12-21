@@ -134,17 +134,9 @@ def read(
     :return: frame rate and video frame data, created by `bytes_to_video` plugin hook
     """
 
-    # use user-specified map or default ['0:V:0'] map if filter_complex is not set
-    output_stream = options.pop("map", None)
-    output_map = (
-        (None if "filter_complex" in options else ["0:V:0"])
-        if output_stream is None
-        else [output_stream]
-    )
-
     # initialize FFmpeg argument dict and get input & output information
     args, input_info, output_info = configure.init_media_read(
-        url, output_map, options, extra_outputs, squeeze
+        url, [("v", {})], options, extra_outputs, squeeze
     )
 
     if output_info is None:
@@ -289,7 +281,7 @@ def filter(
     args, input_info, output_info = configure.init_media_filter(
         [{"r": input_rate}],
         extra_inputs,
-        None,
+        [("v", {})],
         extra_outputs,
         options,
         squeeze,

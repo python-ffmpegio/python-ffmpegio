@@ -19,7 +19,16 @@ def test_read_video():
     h = 360
     with StdFFmpegRunner.open_simple_reader(
         [(url, {})],
-        {"map": "0:V:0", "vf": "transpose", "pix_fmt": "gray", "s": (w, h), "r": 30},
+        [
+            None,
+            {
+                "map": "0:V:0",
+                "vf": "transpose",
+                "pix_fmt": "gray",
+                "s": (w, h),
+                "r": 30,
+            },
+        ],
         show_log=True,
     ) as f:
         F = f.read(10)
@@ -59,7 +68,7 @@ def test_read_audio():
 
     # validate read iterator obtains all the samples
     with StdFFmpegRunner.open_simple_reader(
-        [(url, {})], {"map": "0:a:0"}, show_log=True, blocksize=1024**2
+        [(url, {})], ("a", {"map": "0:a:0"}), show_log=True, blocksize=1024**2
     ) as f:
         # x = f.read(1024)
         # assert x['shape'] == (1024, f.ac)
@@ -75,7 +84,7 @@ def test_read_audio():
 
     with StdFFmpegRunner.open_simple_reader(
         [(url, {})],
-        {"map": "0:a:0"},
+        ("a", {}),
         show_log=True,
         blocksize=1024**2,
         options={"ss_in": t0, "to_in": t1},
@@ -95,7 +104,7 @@ def test_read_audio():
 def test_read_write_audio():
     outext = ".flac"
 
-    with StdFFmpegRunner.open_simple_reader([(url, {})], {"map": "0:a:0"}) as f:
+    with StdFFmpegRunner.open_simple_reader([(url, {})], ("a", {})) as f:
         F = b"".join((f.read(100)["buffer"], f.read(-1)["buffer"]))
         fs = f.output_rates[0]
         shape = f.output_shapes[0]

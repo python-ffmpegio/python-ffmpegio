@@ -15,7 +15,7 @@ url2 = "tests/assets/testaudio-1m.mp3"
     "urls,streams, kwargs,nout",
     [
         (url, (), dict(t=1, show_log=True), 4),
-        (url, ("v:0", "v:1", "a:1", "a:0"), dict(t=1, show_log=True), 4),
+        (url, ("v", "v", "a", "a"), dict(t=1, show_log=True), 4),
         ((url1, url2), (), dict(t=1, show_log=True), 2),
         (
             url1,
@@ -39,7 +39,9 @@ def test_media_read(urls, streams, kwargs, nout):
         (("0:v:1", "0:a:1"), {}, ["0:v:1", "0:a:1"]),
         ((), {"map": ["0:v:1", "0:a:1"]}, ["0:v:1", "0:a:1"]),
         (({"map": "0:v:1"}, {"map": "0:a:1"}), {}, ["0:v:1", "0:a:1"]),
-        (("v",), {}, ["0:v:0", "0:v:1"]),
+        (("v",), {}, ["0:v:0"]),
+        (("v", "v"), {}, ["0:v:0", "0:v:1"]),
+        (("v", "v"), {"map": "0:v:0"}, ["0:v:0", "0:v:0(1)"]),
     ],
 )
 def test_media_read_out_keys(streams, options, out_keys):
@@ -80,7 +82,14 @@ def test_media_write():
         pprint(ff.probe.streams_basic(outfile))
 
 
-def test_media_filter():
+@pytest.mark.parametrize(
+    "output_options, out_keys",
+    [
+        (None, ("out0", "out1", "out2")),
+        ([{'map':'[out0]'}], ("out0", "out1", "out2")),
+    ],
+)
+def test_media_filter(output_options,out_keys):
     fs, x = ff.audio.read("tests/assets/testaudio-1m.mp3")
 
     fps, F = ff.video.read("tests/assets/testvideo-1m.mp4", vframes=120)
@@ -88,18 +97,18 @@ def test_media_filter():
     print(f"video: {len(F['buffer'])} bytes | audio: {len(x['buffer'])} bytes")
 
     outrates, outdata = ff.media.filter(
-        ["[0:V:0][1:V:0]vstack,split[out0]", "[2:a:0][3:a:0]amerge[out2]"],
+        ["[0:v:0][1:v:0]vstack,split[out0]", "[2:a:0][3:a:0]amerge[out2]"],
         "vvaa",  # 4 inputs
         (fps, F),
         (fps, F),
         (fs, x),
         (fs, x),
-        output_streams=["[out0]", "out1", {"map": "[out2]"}],
+        output_options=output_options,
         show_log=True,
         shortest=ff.FLAG,
     )
 
-    assert all(k in ("out0", "out1", "out2") for k in outrates)
+    assert all(k in out_keys for k in outrates)
 
     print(outrates)
 
@@ -115,8 +124,8 @@ def test_filter_empty():
         "va",
         (30, np.empty((0, 100, 100, 3), dtype="uint8")),
         (44100, np.empty((0, 2))),
-        output_streams=["v", "a"],
         squeeze=False,
+        show_log=True
     )
 
     assert outrates["v"] == 10

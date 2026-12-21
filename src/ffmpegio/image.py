@@ -106,20 +106,12 @@ def read(
     option which is an alias of `start` standard option.
     """
 
-    # use user-specified map or default ['0:V:0'] map if filter_complex is not set
-    output_stream = options.pop("map", None)
-    output_map = (
-        (None if "filter_complex" in options else ["0:V:0"])
-        if output_stream is None
-        else [output_stream]
-    )
-
     # make sure it reads only one file
     options["vframes" if "vframes" in options else "frames:v"] = 1
 
     # initialize FFmpeg argument dict and get input & output information
     args, input_info, output_info = configure.init_media_read(
-        url, output_map, options, extra_outputs, True
+        url, [("v", {})], options, extra_outputs, True
     )
 
     if output_info is None:
@@ -250,7 +242,7 @@ def filter(
 
     # initialize FFmpeg argument dict and get input & output information
     args, input_info, output_info = configure.init_media_filter(
-        [{"r": 1}], extra_inputs, None, extra_outputs, options, True, [input]
+        [{"r": 1}], extra_inputs, [("v", {})], extra_outputs, options, True, [input]
     )
 
     if output_info is None:
