@@ -1022,21 +1022,13 @@ def input_file_stream_specs(
 
     # file/network input - process only if seekable
     # get ffprobe subprocess keywords
-    url, sp_kwargs, exit_fcn = set_sp_kwargs_stdin(url, info)
-    if sp_kwargs is None:
-        # something failed (warning logged)
-        return {}
-
-    try:
-        streams = [
-            st
-            for st in analyze_input_file(
-                ["index", "codec_type"], url, opts, {"src_type": "url"}, stream_spec
-            )
-            if st["codec_type"] in ("audio", "video")
-        ]
-    finally:
-        exit_fcn()
+    streams = [
+        st
+        for st in analyze_input_file(
+            ["index", "codec_type"], url, opts, info, stream_spec
+        )
+        if st["codec_type"] in ("audio", "video")
+    ]
 
     specs = {}
     counts = defaultdict(int)
