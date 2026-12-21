@@ -35,7 +35,14 @@ jobs:
           ref: ${{ github.head_ref || github.ref_name }}
 
       - name: Setup FFmpeg
+        if: ${{github.event.inputs.os != 'macos-latest'}}
         uses: AnimMouse/setup-ffmpeg@v1
+
+      - name: Setup FFmpeg (macos)
+        if: ${{github.event.inputs.os == 'macos-latest'}}
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+        run: brew install ffmpeg
 
       - name: Setup Python ${{ github.event.inputs.python_version }}
         uses: actions/setup-python@v7

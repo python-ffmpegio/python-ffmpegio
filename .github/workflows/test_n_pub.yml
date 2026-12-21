@@ -38,7 +38,7 @@ jobs:
     steps:
       - run: echo ${{github.ref}}
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.head_ref || github.ref_name }}
       # - name: Set up FFmpeg
@@ -57,10 +57,17 @@ jobs:
       #     github-token: ${{ github.server_url == 'https://github.com' && github.token || '' }}
 
       - name: Setup FFmpeg
+        if: ${{matrix.os != 'macos-latest'}}
         uses: AnimMouse/setup-ffmpeg@v1
 
+      - name: Setup FFmpeg (macos)
+        if: ${{matrix.os == 'macos-latest'}}
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+        run: brew install ffmpeg
+
       - name: Setup Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
           architecture: ${{ matrix.arch }}
@@ -85,12 +92,12 @@ jobs:
     steps:
       - run: echo ${{github.ref}}
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.head_ref || github.ref_name }}
 
       - name: Setup Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
           architecture: ${{ matrix.arch }}
@@ -112,10 +119,10 @@ jobs:
     needs: [tests, test_no_ffmpeg]
     if: startsWith(github.ref, 'refs/tags')
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.x" # Version range or exact version of a Python version to use, using SemVer's version range syntax
 
