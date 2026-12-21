@@ -17,12 +17,12 @@ on:
         description: 'Select Python Version'
         required: true
         options: 
-        - "3.10"
         - "3.11"
         - "3.12"
         - "3.13"
         - "3.14"
-        default: "3.10"
+        - "3.15"
+        default: "3.11"
 
 
 jobs:
