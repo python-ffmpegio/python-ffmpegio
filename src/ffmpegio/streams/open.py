@@ -1019,9 +1019,9 @@ def _parse_mode(mode: str) -> tuple[Literal["r", "w", "f", "d", "e", "t"], str, 
         if op_mode == "t":
             inputs = outputs = "e"
         elif op_mode in "efw":
-            # writer & (single-output) decoder -> output media types
+            # (single-output) decoder -> output media types | writer | homogeneous filter
             inputs = inputs + outputs
-            outputs = "e" if op_mode == "e" else ""
+            outputs = "e" if op_mode == "e" else inputs if op_mode == "f" else ""
         else:
             # others -> input media types
             outputs = inputs + outputs

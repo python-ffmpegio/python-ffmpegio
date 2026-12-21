@@ -33,7 +33,7 @@ from ffmpegio.streams.runners import (
         ("avra", ("r", "", "ava")),
         ("wva", ("w", "va", "")),
         ("awv", ("w", "av", "")),
-        ("fa", ("f", "a", "")),
+        ("fa", ("f", "a", "a")),
         ("dav", ("d", "e", "av")),
         ("eav", ("e", "av", "e")),
         ("ea->ev", None),
