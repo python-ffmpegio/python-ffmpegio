@@ -371,6 +371,12 @@ def init_media_write(
 
     """
 
+    output_urls = (
+        [output_urls]
+        if utils.is_valid_output_url(output_urls) or isinstance(output_urls, tuple)
+        else output_urls
+    )
+
     options = {} if options is None else {**options}
 
     # separate the options
