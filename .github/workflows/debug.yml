@@ -30,7 +30,7 @@ jobs:
     runs-on: ${{github.event.inputs.os}}
     steps:
       - run: echo ${{github.ref}}
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.head_ref || github.ref_name }}
 
@@ -38,7 +38,7 @@ jobs:
         uses: AnimMouse/setup-ffmpeg@v1
 
       - name: Setup Python ${{ github.event.inputs.python_version }}
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ github.event.inputs.python_version }}
 
@@ -48,5 +48,7 @@ jobs:
           pip install -e .
           pip install -r tests/requirements.txt
 
-      - name: Setup tmate session
-        uses: mxschmitt/action-tmate@v3
+      - name: Setup upterm session
+        uses: owenthereal/action-upterm@v2
+        with:
+          limit-access-to-actor: true
