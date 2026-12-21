@@ -33,6 +33,7 @@ from .configure import (
 )
 from .errors import FFmpegError
 from .filtergraph.abc import FilterGraphObject
+from .threading import LoggerThread
 
 logger = logging.getLogger("ffmpegio")
 
@@ -50,8 +51,6 @@ def _runner(
 ) -> tuple[
     ffmpegprocess.Popen, dict[int, InputPipeInfoDict], dict[int, OutputPipeInfoDict]
 ]:
-    # convert show_log to capture_log
-    capture_log = None if show_log else True
 
     # configure named pipes
     input_pipes: dict[int, InputPipeInfoDict] = {}
@@ -69,27 +68,37 @@ def _runner(
     def on_exit(rc):
         stack.close()
 
+    # convert show_log to capture_log
+    logger = LoggerThread(None, bool(show_log))
+
     # run the FFmpeg
     try:
         proc = ffmpegprocess.Popen(
             args,
             overwrite=overwrite,
             progress=progress,
-            capture_log=capture_log,
+            capture_log=True,
             sp_kwargs=sp_kwargs,
             on_exit=on_exit,
         )
+
     except:
         # if Popen failed to start FFmpeg process, need to call the callback
         stack.close()
         raise
 
+    # connect stderr output of ffmpeg to the logger
+    logger.stderr = proc.stderr
+    logger.start()
+
     # wait for the FFmpeg to finish processing
     proc.wait()
 
+    logger.join()  # will wait until stderr is closed
+
     # throw error if failed
     if proc.returncode:
-        raise FFmpegError(proc.stderr, capture_log)
+        raise FFmpegError("\n".join(logger.logs), show_log)
 
     return proc, input_pipes, output_pipes
 
