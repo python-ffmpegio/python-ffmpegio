@@ -299,7 +299,7 @@ def write(
 
 
 def filter(
-    expr: str | FilterGraphObject | Sequence[str | FilterGraphObject] | None,
+    expr: str | FilterGraphObject | Sequence[str | FilterGraphObject],
     input_types: Sequence[Literal["a", "v"]],
     *input_args: tuple[RawStreamDef, ...],
     output_options: Sequence[FFmpegOptionDict] | None = None,
@@ -317,7 +317,8 @@ def filter(
 ) -> tuple[dict[str, Fraction | int], dict[str, RawDataBlob]]:
     """write multiple streams to a url/file
 
-    :param expr: complex filtergraph expression or a list of expressions
+    :param expr: complex filtergraph expression or a list of expressions for
+        the :code:`"filter_complex"` global option.
     :param input_types: list/string of input stream media types, each element is
                         either 'a' (audio) or 'v' (video)
     :param input_args: raw input stream data arguments, each input stream is
@@ -339,8 +340,11 @@ def filter(
     :param show_log: True to show FFmpeg log messages on the console, defaults to None (no show/capture)
     :param sp_kwargs: dictionary with keywords passed to `subprocess.run()` or `subprocess.Popen()` call
                       used to run the FFmpeg, defaults to None
-    :param options: FFmpeg options, append '_in' for input option names (see :doc:`options`). Input options
-                      will be applied to all input streams unless the option has been already defined in `stream_data`
+    :param options: FFmpeg options, append '_in' for input option names (see 
+        :doc:`options`). Input options will be applied to all input streams 
+        unless the option has been already defined in `stream_data`. Note that 
+        :code:`options["filter_complex"]` if present will be overwritten by the 
+        :code:`expr` argument.
 
     TIPS
     ----
@@ -352,8 +356,7 @@ def filter(
 
     """
 
-    if expr is not None:
-        options["filter_complex"] = expr
+    options["filter_complex"] = expr
 
     input_options, input_data = utils.raw_input_options(input_types, input_args)
 
