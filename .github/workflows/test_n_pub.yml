@@ -39,7 +39,8 @@ jobs:
       - run: echo ${{github.ref}}
 
       - uses: actions/checkout@v4
-
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
       # - name: Set up FFmpeg
       #   uses: FedericoCarboni/setup-ffmpeg@v3
       #   with:
@@ -85,6 +86,8 @@ jobs:
       - run: echo ${{github.ref}}
 
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
 
       - name: Setup Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5

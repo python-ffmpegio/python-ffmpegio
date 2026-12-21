@@ -31,6 +31,8 @@ jobs:
     steps:
       - run: echo ${{github.ref}}
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
 
       - name: Setup FFmpeg
         uses: AnimMouse/setup-ffmpeg@v1
