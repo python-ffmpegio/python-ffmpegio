@@ -7,7 +7,7 @@ import warnings
 
 from .analyze import AudioLog
 
-from . import analyze, configure, utils
+from . import analyze, configure
 from . import filtergraph as fgb
 from ._typing import Any, ProgressCallable, RawDataBlob, Literal
 from .configure import (

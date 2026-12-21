@@ -27,7 +27,6 @@ The above functions do not initialize the pipes and IO threads.
 from __future__ import annotations
 
 import logging
-import re
 import subprocess as fp
 from collections import defaultdict
 from collections.abc import Sequence
@@ -75,7 +74,7 @@ from .errors import (
     FFmpegioNoPipeAllowed,
 )
 from .filtergraph.abc import FilterGraphObject
-from .stream_spec import parse_map_option, stream_type_to_media_type, is_map_option
+from .stream_spec import parse_map_option
 from .threading import CopyFileObjThread, ReaderThread, WriterThread
 from .utils import (
     FFmpegInputUrlComposite,

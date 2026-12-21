@@ -9,7 +9,7 @@ from subprocess import PIPE
 from packaging.version import Version
 from pluggy import HookimplMarker
 
-from ffmpegio import path
+from ... import path
 
 logger = logging.getLogger("ffmpegio")
 

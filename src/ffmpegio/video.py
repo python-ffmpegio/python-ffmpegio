@@ -2,7 +2,7 @@ import logging
 import warnings
 from fractions import Fraction
 
-from . import analyze, configure, utils
+from . import analyze, configure
 from . import filtergraph as fgb
 from ._typing import (
     Any,

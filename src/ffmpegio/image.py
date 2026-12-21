@@ -1,7 +1,7 @@
 import logging
 from fractions import Fraction
 
-from . import configure, utils
+from . import configure
 from . import filtergraph as fgb
 from ._typing import Any, DTypeString, ProgressCallable, RawDataBlob, ShapeTuple
 from .configure import (
@@ -15,7 +15,7 @@ from .configure import (
 from .errors import FFmpegioError
 from .std_runners import run_and_return_encoded, run_and_return_raw
 
-__all__ = ["create", "read", "write", "filter", "detect"]
+__all__ = ["create", "read", "write", "filter"]
 
 logger = logging.getLogger("ffmpegio")
 

@@ -7,10 +7,8 @@ import re
 from collections import defaultdict
 from collections.abc import Callable, Sequence
 from fractions import Fraction
-from math import cos, radians, sin
-from numbers import Number
 
-from .. import caps, plugins, probe, stream_spec
+from .. import caps, plugins, probe
 from .. import filtergraph as fgb
 from .._typing import (
     IO,
@@ -23,7 +21,6 @@ from .._typing import (
     InputInfoDict,
     Literal,
     MediaType,
-    OutputInfoDict,
     RawDataBlob,
     RawStreamDef,
     ShapeTuple,
@@ -33,20 +30,16 @@ from .._utils import (
     escape,
     get_samplesize,
     is_fileobj,
-    is_namedpipe,
     is_non_str_sequence,
     is_pipe,
     is_url,
-    prod,
     unescape,
 )
 from ..errors import FFmpegioError
 from ..filtergraph.abc import FilterGraphObject
 from ..filtergraph.presets import temp_audio_src, temp_video_src
-from ..stream_spec import is_unique_stream, parse_map_option
+from ..stream_spec import parse_map_option
 from .concat import FFConcat
-
-# from .._utils import *
 
 logger = logging.getLogger("ffmpegio")
 

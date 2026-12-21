@@ -1,7 +1,7 @@
 import logging
+from math import prod
 
 from ffmpegio import plugins
-from ffmpegio.utils import prod
 
 logging.basicConfig(level=logging.INFO)
 

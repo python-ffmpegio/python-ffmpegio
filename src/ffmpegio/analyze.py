@@ -3,21 +3,20 @@
 from __future__ import annotations
 
 import logging
+import re
 from abc import ABC
 from collections import namedtuple
-
-logger = logging.getLogger("ffmpegio")
-
-import re
 from json import loads
 
 from . import configure
 from . import ffmpegprocess as fp
-from ._typing import Any, List, Literal, ProgressCallable, Sequence, NamedTuple
+from ._typing import Any, List, Literal, NamedTuple, ProgressCallable, Sequence
 from .errors import FFmpegError
 from .filtergraph import Chain, Filter, Graph, as_filtergraph
 from .filtergraph.utils import compose_filter
 from .path import devnull
+
+logger = logging.getLogger("ffmpegio")
 
 
 def loudnorm(
@@ -320,14 +319,12 @@ class ScDet(MetadataLogger):
 
     """
 
-
     class Scenes(NamedTuple):
         """Default output namedtuple subclass"""
 
         time: tuple[float | int]  #: log times
         score: tuple[float]  #: scene change scores
         mafd: tuple[float]  #: mafd scores
-
 
     class AllScenes(NamedTuple):
         """Output namedtuple subclass fzor all_scores=True"""
@@ -412,7 +409,6 @@ class BlackDetect(MetadataLogger):
 
     # The following example sets the maximum pixel threshold to the minimum value, and detects only black intervals of 2 or more seconds:
     # blackdetect=d=2:pix_th=0.00
-
 
     class Black(NamedTuple):
         """output log namedtuple subclass"""
@@ -1309,5 +1305,6 @@ class ASpectralStats(MetadataLogger):
         Output = namedtuple("ASpectralStats", ["time", *self.stats.keys()])
         return Output(self.time, *self.stats.values())
 
-AudioLog = SilenceDetect|ASpectralStats
-VideoLog = BlackDetect.Black|ScDet.Scenes|ScDet.AllScenes
+
+AudioLog = SilenceDetect | ASpectralStats
+VideoLog = BlackDetect.Black | ScDet.Scenes | ScDet.AllScenes
