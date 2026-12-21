@@ -898,15 +898,31 @@ def is_valid_output_url(url: FFmpegOutputUrlComposite) -> bool:
     return valid
 
 
-def is_valid_output(url_or_tuple: FFmpegOutputUrlComposite | tuple) -> bool:
-    if is_valid_output_url(url_or_tuple):
-        return True
+def get_output_type(
+    url: FFmpegOutputUrlComposite,
+) -> Literal["fileobj", "buffer", "url"] | None:
+    if is_fileobj(url, writable=True):
+        return "fileobj"
+    elif is_pipe(url):
+        return "buffer"
+    elif is_url(url):
+        return "url"
+    else:
+        return None
+
+
+def is_valid_output_pair(output_tuple: tuple) -> bool:
+
     return (
-        isinstance(url_or_tuple, tuple)
-        and len(url_or_tuple) == 2
-        and is_valid_output_url(url_or_tuple[0])
-        and isinstance(url_or_tuple[1], (dict, type(None)))
+        isinstance(output_tuple, tuple)
+        and len(output_tuple) == 2
+        and get_output_type(output_tuple[0]) is not None
+        and isinstance(output_tuple[1], (dict, type(None)))
     )
+
+
+def is_valid_output(url_or_tuple: FFmpegOutputUrlComposite | tuple) -> bool:
+    return is_valid_output_url(url_or_tuple) or is_valid_output_pair(url_or_tuple)
 
 
 def find_filter_simple_option(
