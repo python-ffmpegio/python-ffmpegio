@@ -1464,8 +1464,6 @@ class StdFFmpegRunner(SISOMixin, BaseFFmpegRunner):
     ) -> StdFFmpegRunner:
         """single-pipe media writer
 
-        :param input_options: ffmpeg input options for the raw media input
-                              must contain a rate option (``r`` or ``ar``).
         :param output_urls: Specify encoded output file(s) in one of the
             following styles:
 
@@ -1474,7 +1472,8 @@ class StdFFmpegRunner(SISOMixin, BaseFFmpegRunner):
                 - a sequence of the urls or the pairs or a mixture thereof. This
                   commands FFmpeg to generate multiple files simultaneously from
                   the same input streams.
-
+        :param input_options: ffmpeg input options for the raw media input
+                              must contain a rate option (``r`` or ``ar``).
         :param options: optional ffmpeg option dict including input, output, and
                         global options. For input options, append ``'_in'`` to the
                         end of ffmpeg option names.

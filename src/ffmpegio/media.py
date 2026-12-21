@@ -170,7 +170,7 @@ def read(
                           a url string and an option dict.
     :param squeeze: False to return 4D data for video and 2D data for audio. True
                     eliminates any dimensions which only has the length of one.
-     :param progress: progress callback function, defaults to None
+    :param progress: progress callback function, defaults to None
     :param show_log: True to show FFmpeg log messages on the console,
                      defaults to None (no show/capture)
                      Ignored if stream format must be retrieved automatically.
@@ -322,16 +322,15 @@ def filter(
     :param input_types: list/string of input stream media types, each element is
                         either 'a' (audio) or 'v' (video)
     :param input_args: raw input stream data arguments, each input stream is
-                       either a tuple of a sample rate (audio) or frame rate
-                       (video) followed by a data blob or a tuple of a data blob
-                       and a dict of input options. The option dict must include
-                       `'ar'` (audio) or `'r'` (video) to specify the rate.
+        either a tuple of a sample rate (audio) or frame rate
+        (video) followed by a data blob or a tuple of a data blob
+        and a dict of input options. The option dict must include
+        :code:`'ar'` (audio) or :code:`'r'` (video) to specify the rate.
     :param output_options: per-stream output options, keyed by the filtergraph
         output labels, defaults to :code:`None`. The outputs that are not specified
         in this dict will still be output with the default options.
-    :param extra_inputs: list of additional input sources, defaults to None.
-                         Each source may be url string or a pair of a url string
-                         and an option dict.
+    :param extra_inputs: list of additional input sources, defaults to :code:`None` .
+        Each source may be url string or a pair of a url string and an option dict.
     :param extra_outputs: list of additional encoded output sources, defaults to
                           None. Each destination may be a url string or a pair of
                           a url string and an option dict.
