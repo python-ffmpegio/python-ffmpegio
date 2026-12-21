@@ -23,7 +23,6 @@ from .._typing import (
     RawDataBlob,
     Sequence,
     ShapeTuple,
-    override,
 )
 from ..configure import (
     FFmpegInputOptionTuple,
@@ -1347,7 +1346,6 @@ class StdFFmpegRunner(SISOMixin, BaseFFmpegRunner):
 
         return ok
 
-    @override
     def __iter__(self) -> Iterator[RawDataBlob]:
         """iterator to read raw media data
 
