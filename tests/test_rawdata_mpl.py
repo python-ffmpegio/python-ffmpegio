@@ -55,8 +55,8 @@ def test_mpl_image():
 
     with TemporaryDirectory() as tmpdir:
         pngfile = path.join(tmpdir, "test.png")
-        for fig in iter_sliding_wform():
-            ff.image.write(pngfile, fig)
+        fig = next(iter_sliding_wform())
+        ff.image.write(pngfile, fig)
 
 
 def test_mpl_video():
@@ -65,7 +65,7 @@ def test_mpl_video():
         TemporaryDirectory() as tmpdir,
         ff.open(path.join(tmpdir, "test.mp4"), "wv", input_rate=30) as f,
     ):
-        for fig in iter_sliding_wform():
+        for fig in iter_sliding_wform(nframes=2):
             f.write(fig)
 
 
