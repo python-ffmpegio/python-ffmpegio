@@ -80,7 +80,12 @@ jobs:
           pip install -U build pytest-github-actions-annotate-failures
 
       - name: Run tests
-        run: pytest -ra --capture=no --tb=short --color=yes --junitxml=junit/test-results.xml
+        shell: bash
+        run: |
+          pytest -ra --tb=short --color=yes --junitxml=junit/test-results.xml
+          code=$?
+          echo "pytest exit code: $code"
+          exit "$code"
 
   test_no_ffmpeg:
     name: Make sure ffmpegio imports when no ffmpeg installed
