@@ -1437,7 +1437,8 @@ def process_raw_outputs(
     extra_outputs, stream_opts, stream_info, fg_info = map_outputs(
         args,
         input_info,
-        extra_outputs,
+        extra_outputs
+        and [o if utils.is_valid_output_pair(o) else (o, {}) for o in extra_outputs],
         [(st, {**options, **opts}) for st, opts in streams],
     )
 
