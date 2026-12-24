@@ -1155,7 +1155,13 @@ def map_outputs(
 
         if raw_outputs is not None:
             for _, opts in raw_outputs:
-                linklabelset.discard(opts.get("map"))
+                mopt = opts.get("map")
+                if isinstance(mopt, str):
+                    linklabelset.discard(mopt)
+                elif mopt is not None:
+                    raise FFmpegioError(
+                        "A raw output cannot have multiple map options assigned."
+                    )
 
         if url_outputs is not None:
             for _, opts in url_outputs:
@@ -1167,20 +1173,18 @@ def map_outputs(
                         linklabelset.discard(mopt)
         linklabels = sorted(linklabelset)
 
-        def next_linklabel(otype, linklabels):
-            unused_labels = []
-            try:
-                for i, label in enumerate(linklabels):
-                    if otype is None or fg_info[label]["media_type"][0] == otype:
-                        break
-                    unused_labels.append(label)
-                else:
-                    unused_labels.extend(linklabels[i + 1 :])
-            except TypeError as e:
-                raise FFmpegioError(
-                    "More output streams are requested than available filtergraph output labels"
-                ) from e
-            return label, unused_labels
+        def iter_linklabels(otype: Literal["a", "v"] | None):
+            found = -1
+            label = ""
+
+            while len(linklabels):
+                found, label = next(
+                    (i, lab)
+                    for i, lab in enumerate(linklabels)
+                    if otype is None or fg_info[lab]["media_type"][0] == otype
+                )
+                linklabels.pop(found)
+                yield label
     else:
         fg_info = None
 
@@ -1208,7 +1212,7 @@ def map_outputs(
 
                 if filter_complex and (map_opt is None or (map_opt in fg_info)):
                     if map_opt is None:  # auto-map
-                        linklabel, linklabels = next_linklabel(otype, linklabels)
+                        linklabel = next(iter_linklabels(otype))
                     else:  # filtergraph output pad is mapped
                         linklabel = map_opt
 
@@ -1246,7 +1250,7 @@ def map_outputs(
         elif filter_complex:  # auto-map all output linklabels
             # no streams are defined, auto-map all input streams to be output
 
-            for linklabel in linklabels:
+            for linklabel in iter_linklabels(None):
                 stream_outputs.append({"map": linklabel})
                 info = fg_info[linklabel]
                 stream_info.append(
@@ -1256,7 +1260,6 @@ def map_outputs(
                         "linklabel": linklabel,
                     }
                 )
-            linklabels.clear()
         else:  # auto-map all input streams
             for i, info, j, st_spec in iter_input_streams(None, None, loop=False):
                 stream_outputs.append({"map": f"{i}:{j}"})
@@ -1273,17 +1276,33 @@ def map_outputs(
         if filter_complex:
             # first url output without map option gets all the filtergraph links
 
-            def map_all_to_first_unmapped_url(url, opts):
-                if "map" not in opts:
-                    if not len(linklabels):
-                        raise FFmpegioError("No filtergraph linklabels to be assigned.")
-                    opts = {"map": list(linklabels), **opts}
-                    linklabels.clear()
-                return url, opts
+            it = (i for i, (_, opts) in enumerate(url_outputs) if "map" not in opts)
 
-            url_outputs = [
-                map_all_to_first_unmapped_url(url, opts) for url, opts in url_outputs
-            ]
+            try:
+                i = next(it)
+            except StopIteration:
+                if raw_outputs is None:  # url output only
+                    raise FFmpegioError(
+                        "Filtergraph output linklabels %s are dangling.", linklabels
+                    )
+            try:
+                next(it)
+            except StopIteration:
+                pass
+            else:
+                raise FFmpegioError(
+                    "Every output urls must have at least one filtergraph output with the map option"
+                )
+
+            mopt = [link for link in iter_linklabels(None)]
+            if not len(mopt):
+                FFmpegioError(
+                    "No filtergraph linklabel is available to be assigned to %s.",
+                    url_outputs[0],
+                )
+
+            (url, opts) = url_outputs[i]
+            url_outputs[i] = (url, {**opts, "map": mopt})
         else:
             # all url outputs without map option get all streams
 
@@ -1300,7 +1319,7 @@ def map_outputs(
                 "not all filtergraph output links are consumed by the outputs."
             )
 
-        for linklabel in linklabels:
+        for linklabel in iter_linklabels(None):
             stream_outputs.append({"map": linklabel})
             info = fg_info[linklabel]
             stream_info.append(
