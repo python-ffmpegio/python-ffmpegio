@@ -24,6 +24,7 @@ from __future__ import annotations
 import logging
 import signal
 import subprocess as sp
+import sys
 from collections import abc
 from copy import deepcopy
 from os import name as os_name
@@ -424,8 +425,9 @@ def run(
             progress(data:dict, done:bool) -> None
     :param overwrite: True to overwrite if output url exists, defaults to None
         (auto-select)
-    :param capture_log: True to capture log messages on stderr, False to send
-        logs to console, defaults to None (no show/capture)
+    :param capture_log: True to capture log messages on stderr, False to
+        suppress them, defaults to None (show logs). If Python's stderr has
+        been replaced (e.g. by Jupyter), logs are forwarded to it on completion.
     :param stdin: source file object, defaults to None
     :param stdout: sink file object, defaults to None
     :param stderr: file to log ffmpeg messages, defaults to None
@@ -436,6 +438,16 @@ def run(
     :rparam: completed process
     """
 
+    # A subprocess inheriting the OS stderr bypasses Python-level streams,
+    # such as Jupyter's OutStream or contextlib.redirect_stderr. Capture and
+    # forward its log after completion in that case, keeping the interactive
+    # console path live and explicit capture/suppression unchanged.
+    log_stream = (
+        sys.stderr
+        if capture_log is None and stderr is None and sys.stderr is not sys.__stderr__
+        else None
+    )
+
     with ProgressMonitorThread(progress) as progmon:
         # run the FFmpeg
         ret = exec(
@@ -443,7 +455,7 @@ def run(
             hide_banner,
             progmon,
             overwrite,
-            capture_log,
+            True if log_stream is not None else capture_log,
             stdin if input is None else None,
             stdout,
             stderr,
@@ -451,8 +463,15 @@ def run(
             **other_popen_kwargs,
         )
 
-    # return stderr as str
-    if isinstance(ret.stderr, bytes):
+    if log_stream is not None:
+        if ret.stderr:
+            log = ret.stderr
+            if isinstance(log, bytes):
+                log = log.decode("utf-8", errors="replace")
+            log_stream.write(log)
+            log_stream.flush()
+        ret.stderr = None  # preserve capture_log=None return semantics
+    elif isinstance(ret.stderr, bytes):
         ret.stderr = ret.stderr.decode("utf-8")
 
     return ret

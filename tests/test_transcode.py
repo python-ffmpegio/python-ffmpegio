@@ -4,7 +4,7 @@ from os import path
 
 import pytest
 
-from ffmpegio import FFmpegError, FilterGraph, transcode
+from ffmpegio import FFmpegError, FilterGraph, ffmpegprocess, transcode
 
 
 def test_transcode():
@@ -92,6 +92,64 @@ def test_transcode_vf():
         out_url = path.join(tmpdirname, path.basename(url))
         transcode(url, out_url, t="0.1", vf="scale=in_w:in_h*9/10", show_log=True)
         assert path.isfile(out_url)
+
+
+@pytest.mark.parametrize("show_log", [True, False, None])
+def test_transcode_log_with_python_stderr(tmp_path, capsys, show_log):
+    """Python-level streams (like a notebook's stderr) receive requested logs."""
+    out = str(tmp_path / "silence.wav")
+    transcode(
+        "anullsrc=r=8000:cl=mono",
+        out,
+        f_in="lavfi",
+        t=0.1,
+        acodec="pcm_s16le",
+        show_log=show_log,
+    )
+    captured = capsys.readouterr()
+    assert path.isfile(out)
+    assert ("Output #0" in captured.err) is (show_log is True)
+    assert captured.out == ""
+
+
+def test_transcode_failed_log_with_python_stderr(tmp_path, capsys):
+    with pytest.raises(FFmpegError):
+        transcode(
+            str(tmp_path / "missing.wav"),
+            str(tmp_path / "out.wav"),
+            show_log=True,
+        )
+    assert "missing.wav" in capsys.readouterr().err
+
+
+def test_ffmpegprocess_run_log_capture_modes(tmp_path, capsys):
+    def args():
+        return {
+            "inputs": [("anullsrc=r=8000:cl=mono", {"f": "lavfi"})],
+            "outputs": [("-", {"f": "s16le", "t": 0.1})],
+        }
+
+    displayed = ffmpegprocess.run(args())
+    assert displayed.returncode == 0
+    assert displayed.stderr is None
+    assert "Output #0" in capsys.readouterr().err
+
+    captured = ffmpegprocess.run(args(), capture_log=True)
+    assert "Output #0" in captured.stderr
+    assert not capsys.readouterr().err
+
+    suppressed = ffmpegprocess.run(args(), capture_log=False)
+    assert suppressed.stderr is None
+    assert not capsys.readouterr().err
+
+    logfile = tmp_path / "ffmpeg.log"
+    with logfile.open("wb") as f:
+        redirected = ffmpegprocess.run(args(), stderr=f)
+    assert "Output #0" in logfile.read_text(encoding="utf-8")
+    assert redirected.stderr is None
+    assert not capsys.readouterr().err
+    assert len(displayed.stdout) == 1600
+    assert displayed.stdout == captured.stdout == suppressed.stdout == redirected.stdout
 
 
 if __name__ == "__main__":
