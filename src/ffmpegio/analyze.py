@@ -790,14 +790,12 @@ class PSNR(MetadataLogger):
         if new_row:
             self.time.append(t)
         if comp:
-            n = len(t)
-            if n == 1:
-                self.comps.append(comp)
+            self.comps.append(comp)
             try:
                 stat = self.stats[name]
             except:
                 stat = self.stats[name] = []
-            if len(stat) < n:
+            if len(stat) < 1:
                 l = []
                 stat.append(l)
             else:
