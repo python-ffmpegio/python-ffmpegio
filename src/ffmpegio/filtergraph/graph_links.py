@@ -850,9 +850,7 @@ class GraphLinks(UserDict):
         """
 
         if not isinstance(other, GraphLinks) and validate:
-            try:
-                assert isinstance(other, Mapping)
-            except Exception:
+            if not isinstance(other, Mapping):
                 raise GraphLinks.Error("Other must be a dict-like mapping object")
 
             other = self.validate(other)
@@ -1417,8 +1415,8 @@ class GraphLinks(UserDict):
                     yield (label, d, outpad)
 
         if label is None:
-            for label, (inpad, outpad) in self.data.items():
-                for v in iter(label, inpad, outpad):
+            for lab, (inpad, outpad) in self.data.items():
+                for v in iter(lab, inpad, outpad):
                     yield v
         else:
             for v in iter(label, *self.data[label]):

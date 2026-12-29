@@ -476,13 +476,13 @@ def full_details(
 
     """
 
-    modes = dict(
-        format=show_format,
-        stream=show_streams,
-        program=show_programs,
-        chapter=show_chapters,
-        stream_group=show_stream_groups,
-    )
+    modes = {
+        "format": show_format,
+        "stream": show_streams,
+        "program": show_programs,
+        "chapter": show_chapters,
+        "stream_group": show_stream_groups,
+    }
 
     results = run(url, modes, select_streams, sp_kwargs=sp_kwargs, f=f)
 
@@ -495,8 +495,10 @@ def full_details(
     return results if keep_str_values else _items_to_numeric(results)
 
 
-def _resolve_entries(info_type, entries, default_entries, default_dep_entries={}):
+def _resolve_entries(info_type, entries, default_entries, default_dep_entries=None):
 
+    if default_dep_entries is None:
+        default_dep_entries = {}
     query = set(default_entries)
 
     if entries:
@@ -702,12 +704,12 @@ def video_streams_basic(
 
     durpara = ("duration_ts", "time_base")
     fspara = ("avg_frame_rate", "r_frame_rate")
-    default_dep_entries = dict(
-        start_time=("start_pts", "time_base"),
-        duration=durpara,
-        frame_rate=fspara,
-        nb_frames=("nb_frames", *durpara, *fspara),
-    )
+    default_dep_entries = {
+        "start_time": ("start_pts", "time_base"),
+        "duration": durpara,
+        "frame_rate": fspara,
+        "nb_frames": ("nb_frames", *durpara, *fspara),
+    }
 
     results = query(
         url,
@@ -808,11 +810,11 @@ def audio_streams_basic(
     )
 
     durpara = ("duration_ts", "time_base")
-    default_dep_entries = dict(
-        start_time=("start_pts", "time_base"),
-        duration=durpara,
-        nb_samples=("sample_rate", *durpara),
-    )
+    default_dep_entries = {
+        "start_time": ("start_pts", "time_base"),
+        "duration": durpara,
+        "nb_samples": ("sample_rate", *durpara),
+    }
 
     results = query(
         url,
@@ -905,9 +907,8 @@ def query(
 
     info = info["streams" if get_stream else "format"]
 
-    if get_stream:
-        if len(info) == 0:
-            raise ValueError(f"Unknown or invalid stream specifier: {streams}")
+    if get_stream and len(info) == 0:
+        raise ValueError(f"Unknown or invalid stream specifier: {streams}")
 
         # if isinstance(streams, (str, int)) and "index" in parse_stream_spec(streams):
         #     # return dict only if a specific stream requested
@@ -953,7 +954,7 @@ def frames(
         has_time = not pick_entries
         if pick_entries:
             time_entries = []
-            other_entries = set(("stream_index",))
+            other_entries = {"stream_index"}
             for e in entries:
                 if e.endswith("_time"):
                     has_time = True
@@ -995,7 +996,7 @@ def frames(
         time_bases = {d["index"]: Fraction(d["time_base"]) for d in res["streams"]}
 
         if not pick_entries:
-            time_entries = [e for e in out[0].keys() if e.endswith("_time")]
+            time_entries = [e for e in out[0] if e.endswith("_time")]
 
         ts_entries = [e[:-5] for e in time_entries]
 
@@ -1069,7 +1070,7 @@ def packets(
         has_time = not pick_entries
         if pick_entries:
             time_entries = []
-            other_entries = set(("stream_index",))
+            other_entries = {"stream_index"}
             for e in entries:
                 if e.endswith("_time"):
                     has_time = True
@@ -1106,7 +1107,7 @@ def packets(
         time_bases = {d["index"]: Fraction(d["time_base"]) for d in res["streams"]}
 
         if not pick_entries:
-            time_entries = [e for e in out[0].keys() if e.endswith("_time")]
+            time_entries = [e for e in out[0] if e.endswith("_time")]
 
         ts_entries = [e[:-5] for e in time_entries]
 

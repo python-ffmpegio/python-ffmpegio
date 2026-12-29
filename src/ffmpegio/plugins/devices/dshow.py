@@ -141,10 +141,10 @@ def _list_options(dev):
 
     for (pin, *_), (i0, i1) in zip(pins, ipins):
 
-        def form_video_config(m):
+        def form_video_config(p, m):
             # https://docs.microsoft.com/en-us/windows/win32/api/strmif/nf-strmif-iamstreamconfig-getstreamcapss
             cfg = {"vcodec": m[2]} if m[2] else {"pixel_format": m[3]} if m[3] else {}
-            cfg["video_pin_name"] = pin
+            cfg["video_pin_name"] = p
             cfg["width"] = int(m[4])
             cfg["height"] = int(m[5])
             cfg["video_size"] = f"{m[4]}x{m[5]}"
@@ -162,17 +162,17 @@ def _list_options(dev):
 
             return cfg
 
-        def form_audio_config(m):
+        def form_audio_config(p, m):
             return (
                 {
-                    "audio_pin_name": pin,
+                    "audio_pin_name": p,
                     "channels": int(m[1]),
                     "sample_size": int(m[2]),
                     "sample_rate": int(m[3]),
                 }
                 if v5_or_later
                 else {
-                    "audio_pin_name": pin,
+                    "audio_pin_name": p,
                     "channels": (int(m[1]), int(m[4])),
                     "sample_size": (int(m[2]), int(m[5])),
                     "sample_rate": (int(m[3]), int(m[6])),
@@ -182,7 +182,7 @@ def _list_options(dev):
         re_cfgs = re_video if is_video else re_audio
         form_config = form_video_config if is_video else form_audio_config
 
-        device_formats.extend([form_config(m) for m in re_cfgs.finditer(logs[i0:i1])])
+        device_formats.extend([form_config(pin, m) for m in re_cfgs.finditer(logs[i0:i1])])
 
     return device_formats
 

@@ -419,11 +419,10 @@ class BaseFFmpegRunner(metaclass=ABCMeta):
 
         kws = self._init_kws
 
-        if stream >= 0 and data is not None:
-            # load the new data blob/bytes to the respective keyword argument
-            if not kws.put_data(stream, data, last):
-                return False  # no useful new data given (i.e., data was a second
-                # or later raw data blob)
+        # load the new data blob/bytes to the respective keyword argument
+        if stream >= 0 and data is not None and not kws.put_data(stream, data, last):
+            return False  # no useful new data given (i.e., data was a second
+            # or later raw data blob)
 
         try:
             ffmpeg_args, input_info, output_info = self._init_func(**kws)
@@ -854,7 +853,9 @@ class BaseFFmpegRunner(metaclass=ABCMeta):
         """
 
         if stream not in self.encoded_input_streams:
-            raise FFmpegioError(f"Specified {st=} is not a valid input encoded stream.")
+            raise FFmpegioError(
+                f"Specified {stream=} is not a valid input encoded stream."
+            )
         if len(data) == 0:
             return  # no data to write
 

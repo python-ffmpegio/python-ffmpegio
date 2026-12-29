@@ -27,13 +27,13 @@ from .._typing import (
 )
 from .._utils import (
     as_multi_option,
-    escape,
-    get_samplesize,
+    escape,  # noqa: F401
+    get_samplesize,  # noqa: F401
     is_fileobj,
-    is_non_str_sequence,
+    is_non_str_sequence,  # noqa: F401
     is_pipe,
     is_url,
-    unescape,
+    unescape,  # noqa: F401
 )
 from ..errors import FFmpegioError
 from ..filtergraph.abc import FilterGraphObject
@@ -74,11 +74,11 @@ def move_global_options(args: FFmpegArgs) -> FFmpegArgs:
     # global options may be given as output options
     for _, inopts in args.get("inputs", ()):
         if inopts:
-            for k in (*(k for k in inopts.keys() if k in _global_options),):
+            for k in (*(k for k in inopts if k in _global_options),):
                 global_options[k] = inopts.pop(k)
     for _, outopts in args.get("outputs", ()):
         if outopts:
-            for k in (*(k for k in outopts.keys() if k in _global_options),):
+            for k in (*(k for k in outopts if k in _global_options),):
                 global_options[k] = outopts.pop(k)
     if len(global_options):
         args["global_options"] = global_options
@@ -163,20 +163,20 @@ def get_pixel_format(fmt: str) -> tuple[DTypeString, int]:
 
     """
     try:
-        return dict(
-            gray=("|u1", 1),
-            gray10le=("<u2", 1),
-            gray12le=("<u2", 1),
-            gray14le=("<u2", 1),
-            gray16le=("<u2", 1),
-            grayf32le=("<f4", 1),
-            ya8=("|u1", 2),
-            ya16le=("<u2", 2),
-            rgb24=("|u1", 3),
-            rgb48le=("<u2", 3),
-            rgba=("|u1", 4),
-            rgba64le=("<u2", 4),
-        )[fmt]
+        return {
+            "gray": ("|u1", 1),
+            "gray10le": ("<u2", 1),
+            "gray12le": ("<u2", 1),
+            "gray14le": ("<u2", 1),
+            "gray16le": ("<u2", 1),
+            "grayf32le": ("<f4", 1),
+            "ya8": ("|u1", 2),
+            "ya16le": ("<u2", 2),
+            "rgb24": ("|u1", 3),
+            "rgb48le": ("<u2", 3),
+            "rgba": ("|u1", 4),
+            "rgba64le": ("<u2", 4),
+        }[fmt]
     except KeyError as e:
         fmt_info = caps.pix_fmts()[fmt]
 
@@ -246,14 +246,14 @@ def guess_video_format(
     return size, pix_fmt
 
 
-audio_codecs = dict(
-    u8=("pcm_u8", "u8"),
-    s16=("pcm_s16le", "s16le"),
-    s32=("pcm_s32le", "s32le"),
-    s64=("pcm_s64le", "s64le"),
-    flt=("pcm_f32le", "f32le"),
-    dbl=("pcm_f64le", "f64le"),
-)
+audio_codecs = {
+    "u8": ("pcm_u8", "u8"),
+    "s16": ("pcm_s16le", "s16le"),
+    "s32": ("pcm_s32le", "s32le"),
+    "s64": ("pcm_s64le", "s64le"),
+    "flt": ("pcm_f32le", "f32le"),
+    "dbl": ("pcm_f64le", "f64le"),
+}
 
 
 def get_audio_codec(fmt: str) -> tuple[str, str]:
@@ -358,7 +358,7 @@ def layout_to_channels(layout: str) -> int:
                     else sum([(c == "1") for c in tuple(bin(int(m[2], 16))[2:])])
                 )
             else:
-                raise Exception(f"invalid channel layout expression: {expr}")
+                raise FFmpegioError(f"invalid channel layout expression: {expr}")
 
     return sum([each_ch(ch) for ch in re.split(r"\+|\|", layout)])
 
@@ -386,7 +386,7 @@ def parse_time_duration(expr: str | float) -> float:
             elif m[3] == "us":
                 s *= 1e-6
             return -s if m[1] else s
-        raise Exception("invalid time duration")
+        raise FFmpegioError("invalid time duration")
     return expr
 
 
@@ -398,10 +398,7 @@ def pop_extra_options(options: dict[str, Any], suffix: str) -> dict[str, Any]:
     :return: popped options
     """
     n = len(suffix)
-    return {
-        k[:-n]: options.pop(k)
-        for k in [k for k in options.keys() if k.endswith(suffix)]
-    }
+    return {k[:-n]: options.pop(k) for k in [k for k in options if k.endswith(suffix)]}
 
 
 def pop_extra_options_multi(
@@ -446,7 +443,7 @@ def pop_global_options(options: dict[str, Any]) -> dict[str, Any]:
     """
 
     all_gopts = caps.options("global")
-    return {k: options.pop(k) for k in [k for k in options.keys() if k in all_gopts]}
+    return {k: options.pop(k) for k in [k for k in options if k in all_gopts]}
 
 
 def array_to_audio_options(
@@ -489,7 +486,7 @@ def array_to_video_options(
 
 
 def set_sp_kwargs_stdin(
-    url: str | None, info: InputInfoDict, sp_kwargs: dict = {}
+    url: str | None, info: InputInfoDict, sp_kwargs: dict | None = None
 ) -> tuple[str, dict | None, Callable]:
     """configure sp_kwargs for ffprobe/ffmpeg call to pipe-in the data via stdin
 
@@ -500,6 +497,8 @@ def set_sp_kwargs_stdin(
     """
 
     # ffprobe subprocess keywords
+    if sp_kwargs is None:
+        sp_kwargs = {}
     src_type = info["src_type"]
     exit_fcn = lambda: None
 
@@ -551,8 +550,6 @@ def analyze_input_file(
             sp_kwargs=sp_kwargs,
             f=input_opts.get("f", None),
         )
-    except:
-        raise
     finally:
         # rewind fileobj if possible
         exit_fcn()

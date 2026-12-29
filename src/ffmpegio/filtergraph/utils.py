@@ -57,7 +57,7 @@ def parse_filter_args(
     while True:
         s = next(arg_iter, None)
 
-        if not in_quote and any((c in s for c in ",;[]")):
+        if not in_quote and any(c in s for c in ",;[]"):
             raise FiltergraphInvalidExpression(
                 "filter specification includes reserved characters ',;[]'"
             )
@@ -137,7 +137,7 @@ def compose_filter_args(args: tuple, kwargs: dict) -> str:
         kwargs = ":".join(
             [f"{k}={finalize_option_value(v)}" for k, v in kwargs.items()]
         )
-        args = ":".join([args, kwargs]) if args else kwargs
+        args = f"{args}:{kwargs}" if args else kwargs
     return args
 
 
@@ -537,7 +537,7 @@ def compose_graph(
 
     if links is not None and len(links):
         # log all named link labels
-        labels = {k for k in links.keys() if isinstance(k, str)}
+        labels = {k for k in links if isinstance(k, str)}
 
         # name unnamed labels
         def set_link_label(k):

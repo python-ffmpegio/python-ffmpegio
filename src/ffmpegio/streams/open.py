@@ -1006,7 +1006,7 @@ def _parse_mode(mode: str) -> tuple[Literal["r", "w", "f", "d", "e", "t"], str, 
     :return output_types: output stream type sequence
     """
     m = re.fullmatch(
-        r"(t)|([av]*?)([rwfed])([av]*?)|((?:[av]+|e+))-\>((?:[av]+|e+))", mode
+        r"(t)|([av]*?)([rwfed])([av]*?)|((?:[av]+|e+))->((?:[av]+|e+))", mode
     )
     if m is None:
         raise ValueError(f"{mode=} is an invalid operation mode specifier")
@@ -1042,8 +1042,7 @@ def _parse_mode(mode: str) -> tuple[Literal["r", "w", "f", "d", "e", "t"], str, 
 
 
 def _open_kws_set() -> list[str]:
-    return set(
-        [
+    return {
             "input_shape",
             "input_dtype",
             "input_rate",
@@ -1055,8 +1054,7 @@ def _open_kws_set() -> list[str]:
             "output_streams",
             "extra_outputs",
             "squeeze",
-        ]
-    )
+        }
 
 
 def _process_raw_input_args(

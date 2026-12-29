@@ -396,4 +396,4 @@ def detect(
         **input_opts,
     )
 
-    return tuple((l.output for l in loggers))
+    return tuple(l.output for l in loggers)

@@ -175,10 +175,28 @@ class Chain(abc.FilterGraphObject, UserList):
     def add_label(
         self,
         label: str,
-        inpad: PAD_INDEX = None,
-        outpad: PAD_INDEX = None,
-        force: bool = None,
-    ) -> fgb.Graph:
+        inpad: PAD_INDEX | None = None,
+        outpad: PAD_INDEX | None = None,
+        force: bool = False,
+    ) -> Graph:
+        """label a filter pad
+
+        :param label: name of the new label. Square brackets are optional.
+        :param inpad: input filter pad index or a sequence of pads, defaults to :code:`None`
+        :type inpad: PAD_INDEX | None
+        :param outpad: output filter pad index, defaults to :code:`None`
+        :type outpad: PAD_INDEX | None
+        :param force: True to delete existing labels, defaults to :code:`None`
+        :return: actual label name
+
+        Only one of inpad and outpad argument must be given.
+
+        If given label already exists, no new label will be created.
+
+        If label has a trailing number, the number will be dropped and replaced with an
+        internally assigned label number.
+
+        """
 
         # must convert to FilterGraph as it's the only object with labels
         fg = fgb.Graph([self])
@@ -195,7 +213,7 @@ class Chain(abc.FilterGraphObject, UserList):
 
     def __contains__(self, item):
         item = as_filter(item)
-        return any((f == item for f in self.data))
+        return any(f == item for f in self.data)
 
     def __ior__(self, other):
         raise Chain.Error("cannot assign operation outcome which is not a filterchain")
@@ -293,14 +311,14 @@ class Chain(abc.FilterGraphObject, UserList):
                 or (exclude_chainable and fid == filter_nochain)  #
             )
             try:
-                for pidx, f, other_pidx in iter_filter_pad(
+                for pidx, filter_obj, other_pidx in iter_filter_pad(
                     f,
                     pad,
                     exclude_chainable=no_chainables,
                     chainable_first=chainable_first,
                     chainable_only=chainable_only,
                 ):
-                    yield (fid, *pidx), f, other_pidx
+                    yield (fid, *pidx), filter_obj, other_pidx
             except FiltergraphInvalidIndex:
                 pass
 
@@ -320,7 +338,7 @@ class Chain(abc.FilterGraphObject, UserList):
         full_pad_index: bool = False,
     ) -> Generator[tuple[PAD_INDEX, fgb.Filter, PAD_INDEX | None]]:
 
-        for index, filter, other_index in self._iter_pads(
+        for index, filter_obj, other_index in self._iter_pads(
             fgb.Filter.iter_input_pads,
             0,
             pad,
@@ -339,9 +357,9 @@ class Chain(abc.FilterGraphObject, UserList):
                 out_index = (0, out_i, self[out_i].get_num_outputs() - 1)
 
             yield (
-                ((0, *index), filter, out_index)
+                ((0, *index), filter_obj, out_index)
                 if full_pad_index
-                else (index, filter, out_index)
+                else (index, filter_obj, out_index)
             )
 
     def iter_output_pads(
@@ -358,7 +376,7 @@ class Chain(abc.FilterGraphObject, UserList):
         full_pad_index: bool = False,
     ) -> Generator[tuple[PAD_INDEX, fgb.Filter, PAD_INDEX | None]]:
 
-        for index, filter, other_index in self._iter_pads(
+        for index, filter_obj, other_index in self._iter_pads(
             fgb.Filter.iter_output_pads,
             len(self.data) - 1,
             pad,
@@ -376,9 +394,9 @@ class Chain(abc.FilterGraphObject, UserList):
                 in_i = index[1] + 1
                 in_index = (0, in_i, self[in_i].get_num_inputs() - 1)
             yield (
-                ((0, *index), filter, in_index)
+                ((0, *index), filter_obj, in_index)
                 if full_pad_index
-                else (index, filter, in_index)
+                else (index, filter_obj, in_index)
             )
 
     def connect(
@@ -577,9 +595,8 @@ class Chain(abc.FilterGraphObject, UserList):
             return False
 
         filter = index[1]
-        if filter is not None:
-            if filter < 0 or filter >= len(self):
-                return False
+        if filter is not None and (filter < 0 or filter >= len(self)):
+            return False
 
         return any(
             f._check_partial_pad_index((None, None, index[2]), is_input) for f in self

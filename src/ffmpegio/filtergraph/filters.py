@@ -53,10 +53,10 @@ class Filter(abc.FilterGraphObject, tuple):
             raise Filter.InvalidName(self.name)
 
     def __new__(
-        self,
+        cls,
         filter_spec: str | abc.FilterGraphObject,
         *args,
-        filter_id: str = None,
+        filter_id: str | None = None,
         **kwargs,
     ):
         """FFmpeg filter object (immutable)
@@ -280,7 +280,6 @@ class Filter(abc.FilterGraphObject, tuple):
             if self.name == "concat":
                 n = self.get_option_value("n")
                 v = self.get_option_value("v")
-                a = self.get_option_value("a")
                 return (
                     ("video" if pad_id % n < v else "audio")
                     if port != "outputs"
@@ -615,7 +614,7 @@ class Filter(abc.FilterGraphObject, tuple):
         full_pad_index: bool = False,
     ) -> Generator[tuple[PAD_INDEX, Filter, None]]:
 
-        for index, filter, other_index in self._iter_pads(
+        for index, filter_obj, other_index in self._iter_pads(
             self.get_num_inputs(),
             pad,
             filter,
@@ -625,9 +624,9 @@ class Filter(abc.FilterGraphObject, tuple):
             chainable_only,
         ):
             yield (
-                ((0, 0, *index), filter, other_index)
+                ((0, 0, *index), filter_obj, other_index)
                 if full_pad_index
-                else (index, filter, other_index)
+                else (index, filter_obj, other_index)
             )
 
     def iter_output_pads(
@@ -644,7 +643,7 @@ class Filter(abc.FilterGraphObject, tuple):
         full_pad_index: bool = False,
     ) -> Generator[tuple[PAD_INDEX, Filter, PAD_INDEX | None]]:
 
-        for index, filter, other_index in self._iter_pads(
+        for index, filter_obj, other_index in self._iter_pads(
             self.get_num_outputs(),
             pad,
             filter,
@@ -654,9 +653,9 @@ class Filter(abc.FilterGraphObject, tuple):
             chainable_only,
         ):
             yield (
-                ((0, 0, *index), filter, other_index)
+                ((0, 0, *index), filter_obj, other_index)
                 if full_pad_index
-                else (index, filter, other_index)
+                else (index, filter_obj, other_index)
             )
 
     def iter_chains(self) -> Generator[fgb.Chain]:
@@ -797,7 +796,7 @@ class Filter(abc.FilterGraphObject, tuple):
                     kwopts[k] = v
 
         if len(delopts):
-            delopts = sorted(list(delopts))
+            delopts = sorted(delopts)
             o1 = delopts[0] - 1
             on = delopts[-1]
             if on != nopts or len(delopts) != on - o1:

@@ -20,9 +20,8 @@ from __future__ import annotations
 
 import logging
 import re
+from itertools import pairwise
 from subprocess import DEVNULL, PIPE
-
-from ffmpegio.path import ffmpeg
 
 from . import plugins
 
@@ -71,7 +70,7 @@ def scan():
             for m in re.finditer(rf"Auto-detected {dev_type} for (.+?):\n", out.stdout)
         ]
         if len(src_spans):
-            for span, next_span in zip(src_spans[:-1], src_spans[1:]):
+            for span, next_span in pairwise(src_spans):
                 span[1] = span[2]
                 span[2] = next_span[1]
             span = src_spans[-1]

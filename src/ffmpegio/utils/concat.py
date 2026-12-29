@@ -211,7 +211,7 @@ class FFConcat:
             """:List[str]: ffconcat lines of the stream"""
 
             if all(
-                (getattr(self, k) is None for k in ("id", "codec", "extradata"))
+                getattr(self, k) is None for k in ("id", "codec", "extradata")
             ) and not len(self.metadata):
                 raise RuntimeError(
                     "Invalid StreamItem. At least one attribute must be set."
@@ -476,9 +476,9 @@ class FFConcat:
             self._temp_file = self.compose(
                 None
                 if self.pipe_url
-                else open(self.ffconcat_url, "wt")
+                else open(self.ffconcat_url, "wt")  # noqa: SIM115
                 if self.ffconcat_url
-                else NamedTemporaryFile("wt", delete=False)
+                else NamedTemporaryFile("wt", delete=False)  # noqa: SIM115
             )
             self._temp_file.close()
 
@@ -556,7 +556,7 @@ class FFConcat:
         n = len(self.files)
         nst = v + a
         in_labels = "".join(
-            (f"[{i + file_offset}:{j}]" for j in range(nst) for i in range(n))
+            f"[{i + file_offset}:{j}]" for j in range(nst) for i in range(n)
         )
 
         fg = f"{in_labels}concat=n={n}:v={v}:a={a}"

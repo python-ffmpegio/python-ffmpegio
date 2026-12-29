@@ -119,7 +119,7 @@ def parse(cmdline):
         for i0, i1 in zip((0, *opos[:-1]), opos)
     ]
 
-    return dict(global_options=gopts, inputs=inputs, outputs=outputs)
+    return {"global_options": gopts, "inputs": inputs, "outputs": outputs}
 
 
 def compose(args, command="", shell_command=False):

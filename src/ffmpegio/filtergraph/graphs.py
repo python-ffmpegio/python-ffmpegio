@@ -4,7 +4,7 @@ import os
 from collections import UserList
 from collections.abc import Callable, Generator, Iterable, Sequence
 from contextlib import contextmanager
-from itertools import accumulate, chain
+from itertools import accumulate, chain, pairwise
 from math import floor, log10
 from tempfile import NamedTemporaryFile
 from typing import Literal
@@ -198,7 +198,7 @@ class Graph(abc.FilterGraphObject, UserList):
         elif isinstance(filter_specs, Chain):
             filter_specs = [filter_specs] if len(filter_specs) else ()
 
-        super().__init__((Chain(c) for c in filter_specs))
+        super().__init__(Chain(c) for c in filter_specs)
 
         self._links = GraphLinks(links)
         """utils.fglinks.GraphLinks: filtergraph link specifications
@@ -363,8 +363,8 @@ class Graph(abc.FilterGraphObject, UserList):
         nchains = len(self.data)
         pos = [0] * nchains
         i = n = 0
-        for j, chain in enumerate(self):
-            for k, filter in enumerate(chain):
+        for j, fc in enumerate(self):
+            for k, filter in enumerate(fc):
                 fstr = str(filter)
                 i += n
                 i = expr[i:].find(fstr) + i
@@ -379,7 +379,7 @@ class Graph(abc.FilterGraphObject, UserList):
         fmt = f"0{nzeros}"
         chain_list = [
             f"{prefix}[{j:{fmt}}]: {expr[i0:i1]}"
-            for j, (i0, i1) in enumerate(zip(pos[:-1], pos[1:]))
+            for j, (i0, i1) in enumerate(pairwise(pos))
         ]
         if self.sws_flags:
             chain_list = [
@@ -395,11 +395,11 @@ class Graph(abc.FilterGraphObject, UserList):
         chain_list = "\n".join(chain_list)
 
         return f"""<{type_.__module__}.{type_.__qualname__} object at {hex(id(self))}>
-    FFmpeg expression: \"{str(self)}\"
+    FFmpeg expression: \"{self!s}\"
     Number of chains: {len(self)}
 {chain_list}      
-    Available input pads ({self.get_num_inputs()}): {", ".join((str(id[0]) for id in self.iter_input_pads()))}
-    Available output pads: ({self.get_num_outputs()}): {", ".join((str(id[0]) for id in self.iter_output_pads()))}
+    Available input pads ({self.get_num_inputs()}): {", ".join(str(id[0]) for id in self.iter_input_pads())}
+    Available output pads: ({self.get_num_outputs()}): {", ".join(str(id[0]) for id in self.iter_output_pads())}
 """
 
     def __setitem__(self, key, value):
@@ -414,18 +414,18 @@ class Graph(abc.FilterGraphObject, UserList):
         :return: selected filterchain(s) or filter
         :rtype: Graph|Chain|Filter
         """
-        try:
+        if isinstance(key, (int, slice)):
             return UserList.__getitem__(self, key)
-        except (IndexError, StopIteration) as e:
-            raise e
-        except Exception:
-            try:
-                assert len(key) == 2 and all((isinstance(k, int) for k in key))
-                return UserList.__getitem__(self, key[0])[key[1]]
-            except:
-                raise TypeError(
-                    "Graph indies must be integers, slices, or 2-element tuple of int"
-                )
+        elif (
+            len(key) == 2
+            and isinstance(key[0], int)
+            and isinstance(key[1], (int, slice))
+        ):
+            return UserList.__getitem__(self, key[0])[key[1]]
+        else:
+            raise TypeError(
+                "Graph indies must be integers, slices, or 2-element tuple of int"
+            )
 
     def append(self, item: Chain | str):
         fc = as_filterchain(item, copy=True)
@@ -466,8 +466,7 @@ class Graph(abc.FilterGraphObject, UserList):
 
     def iter_chains(self) -> Generator[Chain]:
 
-        for c in self:
-            yield c
+        yield from self
 
     def _iter_pads(
         self,
@@ -597,7 +596,7 @@ class Graph(abc.FilterGraphObject, UserList):
         full_pad_index: bool = False,
     ) -> Generator[tuple[PAD_INDEX, Filter, PAD_INDEX | str | None]]:
 
-        for v in self._iter_pads(
+        yield from self._iter_pads(
             Chain.iter_output_pads,
             self._links.output_dict(),
             pad,
@@ -608,8 +607,7 @@ class Graph(abc.FilterGraphObject, UserList):
             include_connected,
             unlabeled_only,
             chainable_only,
-        ):
-            yield v
+        )
 
     def get_num_inputs(self, exclude_input_streams: bool | None = None) -> int:
         return len(
@@ -627,15 +625,12 @@ class Graph(abc.FilterGraphObject, UserList):
         self, exclude_stream_specs: bool = False, only_stream_specs: bool = False
     ) -> Generator[tuple[str, PAD_INDEX]]:
         if only_stream_specs:
-            for it in self._links.iter_input_streams():
-                yield it
+            yield from self._links.iter_input_streams()
         else:
-            for label_index in self._links.iter_inputs(exclude_stream_specs):
-                yield label_index
+            yield from self._links.iter_inputs(exclude_stream_specs)
 
     def iter_output_labels(self) -> Generator[tuple[str, PAD_INDEX]]:
-        for label_index in self._links.iter_outputs():
-            yield label_index
+        yield from self._links.iter_outputs()
 
     def copy(self):
         return Graph(self)
@@ -759,7 +754,7 @@ class Graph(abc.FilterGraphObject, UserList):
         label: str,
         inpad: PAD_INDEX | None = None,
         outpad: PAD_INDEX | None = None,
-        force: bool = None,
+        force: bool = False,
     ) -> Graph:
 
         if label[0] == "[" and label[-1] == "]":
@@ -897,7 +892,7 @@ class Graph(abc.FilterGraphObject, UserList):
         if len(others) == 0:
             return self.copy() if not inplace else None
 
-        others = list(as_filtergraph_object(obj) for obj in others)
+        others = [as_filtergraph_object(obj) for obj in others]
 
         new_links, sws_flags, *_ = self._stack_analyze(
             others, auto_link, sws_flags_policy
@@ -1204,7 +1199,7 @@ class Graph(abc.FilterGraphObject, UserList):
 
         # get output pads
         left_pads = (
-            list(
+            [
                 c[0]
                 for c in self.iter_output_pads(
                     chainable_only=not right_is_label
@@ -1212,7 +1207,7 @@ class Graph(abc.FilterGraphObject, UserList):
                     unlabeled_only=True,
                     full_pad_index=True,
                 )
-            )
+            ]
             if left_on is None
             else [
                 self.get_output_pad(
@@ -1268,13 +1263,13 @@ class Graph(abc.FilterGraphObject, UserList):
 
         # get pads to be connected
         right_pads = (
-            list(
+            [
                 c[0]
                 for c in right_obj.iter_input_pads(
                     chainable_only=chainable_only is True or chainable_only == "right",
                     full_pad_index=True,
                 )
-            )
+            ]
             if right_on is None
             else [
                 right_obj.get_input_pad(
@@ -1315,7 +1310,7 @@ class Graph(abc.FilterGraphObject, UserList):
 
         # get input pads
         right_pads = (
-            list(
+            [
                 c[0]
                 for c in self.iter_input_pads(
                     chainable_only=not left_is_label
@@ -1323,7 +1318,7 @@ class Graph(abc.FilterGraphObject, UserList):
                     unlabeled_only=True,
                     full_pad_index=True,
                 )
-            )
+            ]
             if right_on is None
             else [
                 self.get_input_pad(
@@ -1377,13 +1372,13 @@ class Graph(abc.FilterGraphObject, UserList):
 
         # get pads to be connected
         left_pads = (
-            list(
+            [
                 c[0]
                 for c in left_obj.iter_output_pads(
                     chainable_only=chainable_only is True or chainable_only == "left",
                     full_pad_index=True,
                 )
-            )
+            ]
             if left_on is None
             else [
                 left_obj.get_output_pad(
@@ -1462,17 +1457,12 @@ class Graph(abc.FilterGraphObject, UserList):
         """
 
         # populate the file with filtergraph expression
-        temp_file = NamedTemporaryFile("wt", delete=False)
-        temp_file.write(str(self))
-        temp_file.close()
+        with NamedTemporaryFile("wt", delete=False) as temp_file:
+            temp_file.write(str(self))
+            temp_file.close()
 
-        try:
             # present the file to the caller in the context
             yield temp_file.name
-
-        finally:
-            if temp_file:
-                os.remove(temp_file.name)
 
     def _input_pad_is_available(self, index: tuple[int, int, int]) -> bool:
         """returns True if specified input pad index is available"""

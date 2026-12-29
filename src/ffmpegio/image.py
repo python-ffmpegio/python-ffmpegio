@@ -58,7 +58,7 @@ def create(
 
     """
 
-    url, t_, options = configure.config_input_fg(expr, args, options)
+    url, _, options = configure.config_input_fg(expr, args, options)
 
     return read(
         url,

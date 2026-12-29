@@ -209,7 +209,7 @@ def read(
     )
 
     # run FFmpeg
-    proc, input_pipes, output_pipes = _runner(
+    *_, output_pipes = _runner(
         args, input_info, output_info, show_log, progress, sp_kwargs
     )
 
@@ -373,7 +373,7 @@ def filter(
         raise RuntimeError("Something went wrong in setting up filter operation...")
 
     # run FFmpeg
-    proc, input_pipes, output_pipes = _runner(
+    *_, output_pipes = _runner(
         args, input_info, output_info, show_log, progress, sp_kwargs
     )
 

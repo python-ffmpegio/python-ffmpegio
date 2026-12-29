@@ -18,7 +18,7 @@ class FiltergraphMismatchError(TypeError, FFmpegioError):
         msg = f"cannot append mismatched filtergraphs: the first has {n} input while the second has {m} outputs available."
 
         if reason is not None:
-            msg = "\n".join([msg, reason])
+            msg = f"{msg}\n{reason}"
 
         super().__init__(msg)
 

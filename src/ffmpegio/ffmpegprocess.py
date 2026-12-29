@@ -263,23 +263,19 @@ class Popen(sp.Popen):
 
         """
         if any(
-            (
-                k
-                for k in other_popen_args.keys()
-                if k
-                in (
-                    # fmt: off
-                    "executable",
-                    "close_fds",
-                    "shell",
-                    "niversal_newlines",
-                    "pass_fds",
-                    "encoding",
-                    "errors",
-                    "text",
-                    "pipesize",
-                    # fmt: on
-                )
+            k
+            for k in other_popen_args
+            if k
+            in (
+                "executable",
+                "close_fds",
+                "shell",
+                "niversal_newlines",
+                "pass_fds",
+                "encoding",
+                "errors",
+                "text",
+                "pipesize",
             )
         ):
             raise ValueError(

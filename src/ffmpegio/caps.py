@@ -9,7 +9,7 @@ import subprocess as sp
 from collections import namedtuple
 from fractions import Fraction
 from functools import cache, partial
-from typing import Callable, Literal, TypeVar
+from itertools import pairwise
 
 from .errors import FFmpegError, FFmpegioError
 from .path import ffmpeg as _ffmpeg
@@ -48,7 +48,6 @@ def ffmpeg(gopts: list[str]) -> str:
 
 
 def _(
-    # fmt:off
     cap: Literal[
         "formats",
         "muxers",
@@ -67,7 +66,6 @@ def _(
         "colors",
         "hwaccels",
     ],
-    # fmt:on
 ) -> str:
     return ffmpeg([f"-{cap}"])
 
@@ -106,7 +104,7 @@ def _parse_options() -> dict[str, dict[str, str]]:
                 if o is not None
             },
         )
-        for (i0, l), (i1, _) in zip(ginds[:-1], ginds[1:])
+        for (i0, l), (i1, _) in pairwise(ginds)
     )
 
     opts = {
@@ -625,9 +623,10 @@ def protocols() -> dict[str, dict]:
     """
     stdout = _("protocols")
     match = re.search(r"Input:\s+([\s\S]+)Output:\s+([\s\S]+)", stdout)
-    return dict(
-        input=re.split(r"\s*\n\s*", match[1]), output=re.split(r"\s*\n\s*", match[1])
-    )
+    return {
+        "input": re.split(r"\s*\n\s*", match[1]),
+        "output": re.split(r"\s*\n\s*", match[1]),
+    }
 
 
 #   // according to fftools/comdutils.c show_pix_fmts()
@@ -657,15 +656,15 @@ def pix_fmts() -> dict[str, dict]:
     stdout = _("pix_fmts")
 
     data = {
-        match[6]: dict(
-            nb_components=int(match[7]),
-            bits_per_pixel=int(match[8]),
-            input=match[1] == "I",
-            output=match[2] == "O",
-            hw_accel=match[3] == "H",
-            paletted=match[4] == "P",
-            bitstream=match[5] == "B",
-        )
+        match[6]: {
+            "nb_components": int(match[7]),
+            "bits_per_pixel": int(match[8]),
+            "input": match[1] == "I",
+            "output": match[2] == "O",
+            "hw_accel": match[3] == "H",
+            "paletted": match[4] == "P",
+            "bitstream": match[5] == "B",
+        }
         for match in re.finditer(
             r"([I.])([O.])([H.])([P.])([B.])\s+(\S+)\s+(\d+)\s+(\d+)", stdout
         )
@@ -710,14 +709,14 @@ def layouts() -> dict[Literal["channels", "layouts"], dict[str, str]]:
         r"\s*Individual channels:\s+NAME\s+DESCRIPTION\s+(\S[\s\S]+)Standard channel layouts:\s+NAME\s+DECOMPOSITION\s+(\S[\s\S]+)",
         stdout,
     )
-    return dict(
-        channels={
+    return {
+        "channels": {
             m[1]: m[2] for m in re.finditer(r"(\S+)\s+\s([\s\S]+?)\s*\n", match[1])
         },
-        layouts={
+        "layouts": {
             m[1]: m[2] for m in re.finditer(r"(\S+)\s+(\S[\s\S]+?)\s*\n", match[2])
         },
-    )
+    }
 
 
 @cache
@@ -767,12 +766,13 @@ def demuxer_info(name: str) -> dict:
         stdout,
     )
 
-    return dict(
-        names=m[1].split(","),
-        long_name=m[2],
-        extensions=m[3].split(",") if m[3] else [],
-        options=m[4],
-    )
+    return {
+        "names": m[1].split(","),
+        "long_name": m[2],
+        "extensions": m[3].split(",") if m[3] else [],
+        "options": m[4],
+    }
+
 
 
 @cache
@@ -1082,7 +1082,7 @@ def _get_filter_options(block: str) -> tuple[str, list[FilterOption]]:
 
     im = [*[i for i, j in enumerate(alias_of) if j < 0], n]
 
-    for i0, i1 in zip(im[:-1], im[1:]):
+    for i0, i1 in pairwise(im):
         if i1 - i0 > 1:
             v = list(opts[i0])
             v[1] = [o.name for o in opts[i0 + 1 : i1]]
@@ -1172,7 +1172,7 @@ def filter_info(name: str) -> FilterInfo:
     )
 
     extra_options = dict(
-        (_get_filter_options(b) for b in (blocks[1:-1] if timeline else blocks[1:]))
+        _get_filter_options(b) for b in (blocks[1:-1] if timeline else blocks[1:])
     )
 
     options = extra_options.pop(name, None) if len(extra_options) else []
@@ -1200,7 +1200,7 @@ def filter_info(name: str) -> FilterInfo:
             opt_name = next(
                 (
                     o_name
-                    for o_name in extra_options.keys()
+                    for o_name in extra_options
                     if check_o_name(o_name, avopt_name)
                 ),
             )
@@ -1276,6 +1276,8 @@ def dispositions()->list[str]:
 
     return stdout.splitlines(keepends=False)
 
+
+video_size_presets: dict[LiteralString, tuple[int, int]] = {
     "ntsc": (720, 480),
     "pal": (720, 576),
     "qntsc": (352, 240),

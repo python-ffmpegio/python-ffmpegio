@@ -130,7 +130,7 @@ def parse_stream_spec(spec: str | int) -> StreamSpecDict:
                         10
                         if s[0] != "0" and len(s) > 1
                         else 16
-                        if s.startswith("0x") or s.startswith("0X")
+                        if s.startswith(("0x", "0X"))
                         else 8
                     ),
                 )
