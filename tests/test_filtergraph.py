@@ -1,6 +1,5 @@
 import operator
 from os import path
-from pprint import pprint
 from tempfile import TemporaryDirectory
 
 import pytest
@@ -32,7 +31,6 @@ def test_compose(expr, show_input, show_output, ret):
 @pytest.mark.parametrize(
     "expr, pad, filter, chain, exclude_chainable, chainable_first, include_connected, unlabeled_only, ret",
     [
-        # fmt: off
         ("[0:v][1:v]vstack", None, None, None, False, False, False, False, []),
         ("[0:v][1:v]vstack", None, None, None, False, False, True, False, []),
         (
@@ -90,7 +88,6 @@ def test_compose(expr, show_input, show_output, ret):
             True,
             [(1, 0, 1)],
         ),
-        # fmt: on
     ],
 )
 def test_iter_input_pads(
@@ -132,7 +129,6 @@ def test_iter_input_pads(
 @pytest.mark.parametrize(
     "expr, pad, filter, chain, exclude_chainable, chainable_first, include_connected, unlabeled_only, ret",
     [
-        # fmt: off
         (
             "split[out0][out1]",
             None,
@@ -145,7 +141,6 @@ def test_iter_input_pads(
             [(0, 0, 0), (0, 0, 1)],
         ),
         ("split[out0][out1]", None, None, None, False, False, False, True, []),
-        # fmt: on
     ],
 )
 def test_iter_output_pads(
@@ -310,7 +305,6 @@ def test_attach(fg, fc, left_on, right_on, out):
 @pytest.mark.parametrize(
     "right,left,right_on,out",
     [
-        # fmt: off
         ("fps;crop", "trim", None, "[UNC0]trim,fps[UNC2];[UNC1]crop[UNC3]"),
         ("[in]fps;crop", "trim", None, "[in]fps[UNC1];[UNC0]trim,crop[UNC2]"),
         ("fps;crop", "trim", (1, 0, 0), "[UNC0]fps[UNC2];[UNC1]trim,crop[UNC3]"),
@@ -328,7 +322,6 @@ def test_attach(fg, fc, left_on, right_on, out):
             "in",
             "[UNC0]trim,[C]overlay[UNC2];[UNC1]crop[C]",
         ),
-        # fmt: on
     ],
 )
 def test_rattach(right, left, right_on, out):
@@ -411,7 +404,6 @@ def test_stack(fg, other, auto_link, replace_sws_flags, out):
 @pytest.mark.parametrize(
     "fg, id, out",
     [
-        # fmt: off
         ("fps;crop", (0, 0, 0), ((0, 0, 0), None)),
         ("fps;crop", (1, 0, 0), ((1, 0, 0), None)),
         ("fps;crop", (0, 1, 0), None),
@@ -419,7 +411,6 @@ def test_stack(fg, other, auto_link, replace_sws_flags, out):
         ("[la]fps;crop[lb]", "lb", ((1, 0, 0), "lb")),
         ("[la]fps;crop[lb]", "la", None),
         # TODO: test split output case
-        # fmt: on
     ],
 )
 def test_get_output_pad(fg, id, out):
@@ -435,7 +426,6 @@ def test_get_output_pad(fg, id, out):
 @pytest.mark.parametrize(
     "fg, r, to_l,to_r,chain, out",
     [
-        # fmt: off
         (
             "[a1]fps;crop[b]",
             "[c]trim;scale[d1]",
@@ -460,7 +450,6 @@ def test_get_output_pad(fg, id, out):
             True,
             "[a1]fps[UNC2];[UNC0]crop,trim[UNC3];[UNC1]scale[d1]",
         ),
-        # fmt: on
     ],
 )
 def test_connect(fg, r, to_l, to_r, chain, out):

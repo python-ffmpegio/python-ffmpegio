@@ -1,5 +1,7 @@
 import os
+
 import pytest
+
 from ffmpegio import path
 
 
@@ -10,13 +12,13 @@ def test_find():
     ffprobe_path = path.where(True)
 
     path.find(ffmpeg_path, ffprobe_path)
-    with pytest.raises(Exception):
+    with pytest.raises(ValueError):
         path.find("wrong_dir")
-    with pytest.raises(Exception):
+    with pytest.raises(ValueError):
         path.find("wrong_path", ffprobe_path)
-    with pytest.raises(Exception):
+    with pytest.raises(ValueError):
         path.find(ffmpeg_path, "wrong_path")
-    with pytest.raises(Exception):
+    with pytest.raises(ValueError):
         path.find(None, ffprobe_path)
 
     ffmpeg_dir = os.path.dirname(ffmpeg_path)

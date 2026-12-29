@@ -1,9 +1,10 @@
-from ffmpegio.utils import log
-from ffmpegio.ffmpegprocess import run
-from tempfile import TemporaryDirectory
-from os import path
 import re
+from os import path
 from pprint import pprint
+from tempfile import TemporaryDirectory
+
+from ffmpegio.ffmpegprocess import run
+from ffmpegio.utils import log
 
 
 def test_log_completed():

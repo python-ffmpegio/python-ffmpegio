@@ -1,6 +1,7 @@
-from ffmpegio import devices, audio, open, transcode, video
-from tempfile import TemporaryDirectory
 from os import path
+from tempfile import TemporaryDirectory
+
+from ffmpegio import audio, devices, open, transcode, video
 
 # logging.basicConfig(level=logging.DEBUG)
 
@@ -14,7 +15,7 @@ def test_devices():
     print(devices.list_sources(return_nested=True))
 
     try:
-        (dev, hw_enum), name = next((i for i in devices.list_sources().items()))
+        (dev, hw_enum), name = next(i for i in devices.list_sources().items())
         print(f"({dev},{hw_enum}): {name}")
         print(devices.get_source_info(dev, hw_enum))
         print(dev, devices.resolve_source(hw_enum, {"f": dev}))
@@ -23,18 +24,18 @@ def test_devices():
 
         print(devices.resolve_source("dshow:v:0|a:0", None))
 
-    except:
+    except:  # noqa: E722
         print("no source device found")
 
     print(devices.list_sinks("dshow", "video"))
     print(devices.list_sinks("dshow", "audio", return_nested=True))
     try:
-        (dev, hw_enum), name = next((i for i in devices.list_sources().items()))
+        (dev, hw_enum), name = next(i for i in devices.list_sources().items())
         print(f"({dev},{hw_enum}): {name}")
         print(devices.get_sink_info(dev, hw_enum))
         print(dev, devices.resolve_sink(hw_enum, {"f": dev}))
         print(devices.list_sink_options(dev, hw_enum))
-    except:
+    except:  # noqa: E722
         print("no sink device found")
 
 

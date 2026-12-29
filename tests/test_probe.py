@@ -2,7 +2,7 @@ import logging
 
 logging.basicConfig(level=logging.DEBUG)
 
-import ffmpegio.probe as probe
+from ffmpegio import probe
 
 # print(
 #     probe.inquire(

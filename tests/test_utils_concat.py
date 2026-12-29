@@ -18,7 +18,7 @@ def test_file_item():
 
     item = FFConcat.FileItem(None)
     with pytest.raises(RuntimeError):
-        item.lines
+        print(item.lines)
 
     item = FFConcat.FileItem(filepath)
     assert item.lines == ["file test.mp4\n"]
@@ -43,7 +43,7 @@ def test_stream_item():
 
     item = FFConcat.StreamItem()
     with pytest.raises(RuntimeError):
-        item.lines
+        print(item.lines)
 
     item = FFConcat.StreamItem(id, codec, metadata, extradata)
     assert item.lines == [

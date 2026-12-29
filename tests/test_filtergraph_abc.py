@@ -41,12 +41,10 @@ def test_get_num_pads(cls, expr, nin, nout):
             False,
         ),
         (None, (0, 0, 0), True, True, True, True, True, 0, 0, 0, False),
-        (None, (0, 0, 0), True, True, True, True, True, 0, 0, 0, False),
         (None, (0, 0, 0), True, True, True, True, True, None, None, None, False),
         (None, (0, 0, 1), True, True, True, True, True, None, None, None, True),
         # (None, (0, 0, 0), True, True, True, True, True, 0, 0, 0, False),
         (1, (None, None, 1), True, True, True, True, False, None, None, None, False),
-        (1, (0, 0, 1), True, True, True, True, True, 0, 0, 0, False),
         (1, (0, 0, 1), True, True, True, True, True, 0, 0, 0, False),
     ],
 )
@@ -100,7 +98,6 @@ def test_resolve_pad_index(
 @pytest.mark.parametrize(
     "fg, r, how, unlabeled_only, out",
     [
-        # fmt: off
         (
             "fps;crop",
             "trim;scale",
@@ -116,7 +113,6 @@ def test_resolve_pad_index(
             "[in1]fps,scale[out2];[UNC0]crop[out1];[in2]trim[UNC1]",
         ),
         ("fps", "overlay", "per_chain", False, "[UNC0]fps[L0];[L0][UNC1]overlay[UNC2]"),
-        # fmt: on
     ],
 )
 def test_join(fg, r, how, unlabeled_only, out):
@@ -133,7 +129,6 @@ def test_join(fg, r, how, unlabeled_only, out):
 @pytest.mark.parametrize(
     "fg, id, out",
     [
-        # fmt: off
         ("fps;crop", (0, 0, 0), ((0, 0, 0), None)),
         ("fps;crop", (1, 0, 0), ((1, 0, 0), None)),
         ("fps;crop", (0, 1, 0), None),
@@ -142,7 +137,6 @@ def test_join(fg, r, how, unlabeled_only, out):
         ("[la]fps;crop[lb]", "lb", None),
         ("[0:v]fps;[0:v]crop", (0, 0, 0), None),
         ("[0:v]fps;[0:v]crop", "0:v", None),
-        # fmt: on
     ],
 )
 def test_get_input_pad(fg, id, out):

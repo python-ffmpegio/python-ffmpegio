@@ -1,7 +1,3 @@
-import logging
-
-logging.basicConfig(level=logging.INFO)
-
 import operator
 
 import pytest
@@ -63,7 +59,7 @@ def test_filter_get_num_inputs(filter_spec, expected):
     try:
         assert f.get_num_inputs() == expected
     except fgb.Filter.InvalidName:
-        logging.warning(f"skipped {filter_spec}: not supported by FFmpeg")
+        print(f"skipped {filter_spec}: not supported by FFmpeg")
 
 
 @pytest.mark.parametrize(
@@ -100,7 +96,7 @@ def test_filter_get_num_outputs(filter_spec, expected):
     try:
         assert f.get_num_outputs() == expected
     except fgb.Filter.InvalidName:
-        logging.warning(f"skipped {filter_spec}: not supported by FFmpeg")
+        print(f"skipped {filter_spec}: not supported by FFmpeg")
 
 
 @pytest.mark.parametrize(
@@ -213,7 +209,6 @@ def test_apply():
 @pytest.mark.parametrize(
     "op, lhs,rhs,expected",
     [
-        # fmt:off
         (
             operator.__add__,
             fgb.scale(),
@@ -288,7 +283,6 @@ def test_apply():
         ),
         # X
         # (operator.__rshift__, fgb.Graph("split[out1][out2]"), ('[out1]', '[over]', "[base][over]overlay"), "split[out1][out2];[base][out1]overlay"),
-        # fmt:on
     ],
 )
 def test_ops(op, lhs, rhs, expected):

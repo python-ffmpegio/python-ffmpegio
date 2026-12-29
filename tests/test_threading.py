@@ -1,8 +1,9 @@
-from ffmpegio import threading
-from ffmpegio.ffmpegprocess import Popen
-from tempfile import TemporaryDirectory
 from os import path
 from pprint import pprint
+from tempfile import TemporaryDirectory
+
+from ffmpegio import threading
+from ffmpegio.ffmpegprocess import Popen
 
 
 def test_log_popen():

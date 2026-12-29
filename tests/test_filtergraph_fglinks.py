@@ -3,6 +3,7 @@ import logging
 logging.basicConfig(level=logging.INFO)
 
 import pytest
+
 from ffmpegio import filtergraph as fgb
 
 
@@ -136,9 +137,8 @@ def base_links():
     )
 
 
-def test_init(base_links):
+def test_init():
     fgb.GraphLinks()
-    base_links
 
 
 def test_iter_links(base_links):
@@ -211,14 +211,9 @@ def test_iter_input_pads(only_labels, only_links, input_streams_as_links, ret):
             "v": ((5, 6), None),  # input stream with two connections
         }
     )
-    out = set(
-        (
-            l
-            for l, *_ in links.iter_input_pads(
-                only_labels, only_links, input_streams_as_links
-            )
-        )
-    )
+    out = {
+        l for l, *_ in links.iter_input_pads(only_labels, only_links, input_streams_as_links)
+    }
 
     assert ret == out
 
@@ -307,7 +302,6 @@ def test_unlink(base_links):
 @pytest.mark.parametrize(
     ("args", "ok", "unlinked"),
     [
-        # fmt:off
         (((4, 0, 0), (4, 0, 0)), 1, None),  # no conflict
         (((4, 0, 0), (4, 0, 0), "test"), "test", None),  # no conflict
         (((4, 0, 0), (4, 0, 0), 0), 1, None),  # no conflict, label number mod
@@ -332,7 +326,6 @@ def test_unlink(base_links):
         (((3, 0, 0), (4, 0, 0), None, None, True), 1, None),
         (((0, 0, 1), (1, 0, 2)), 1, None),
         # links to inherit 'in' input label
-        # fmt:on
     ],
 )
 def test_link(args, ok, unlinked, base_links):

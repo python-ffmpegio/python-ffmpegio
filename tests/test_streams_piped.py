@@ -1,3 +1,5 @@
+# ruff: disable[LOG015]
+
 import logging
 
 import numpy as np
@@ -86,13 +88,13 @@ def test_MediaWriter_audio():
         for i, frame in enumerate(data.values()):
             writer.write(frame, i)
             # read the encoded bytes if any available
-            b = writer.read_encoded_nowait(0)
+            writer.read_encoded_nowait(0)
 
         # close the input and wait for FFmpeg to finish encoding and terminate
         writer.wait(timeout=10)
 
         # read the rest
-        b = writer.read_encoded(0)
+        writer.read_encoded(0)
 
 
 def test_MediaWriter():

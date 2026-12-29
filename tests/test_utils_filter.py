@@ -60,22 +60,14 @@ def test_parse_filter():
 
 
 def test_compose_filter():
-    f = "loudnorm"
     print(filter_utils.compose_filter("loudnorm"))
 
-    f = "loudnorm=print_format=summary:linear=true"
     print(filter_utils.compose_filter("loudnorm", print_format="summary", linear=True))
 
-    f = "scale=iw/2:-1"
     print(filter_utils.compose_filter("scale", "iw/2", -1))
 
-    f = r"select='eq(pict_type\,I)'"
     print(filter_utils.compose_filter("select", "eq(pict_type,I)"))
 
-    f = (
-        r"drawtext=fontfile=/usr/share/fonts/truetype/DroidSans.ttf: timecode='09\:57\:00\:00': r=25: \
-    x=(w-tw)/2: y=h-(2*lh): fontcolor=white: box=1: boxcolor=0x00000000@1"
-    )
 
     print(
         filter_utils.compose_filter(
@@ -93,15 +85,8 @@ def test_compose_filter():
 
 
 def test_compose_graph():
-    f = "yadif=0:0:0,scale=iw/2:-1"
     pprint(filter_utils.compose_graph([[("yadif", 0, 0, 0), ("scale", "iw/2", -1)]]))
 
-    f = "[1:v]negate[a]; \
-    [2:v]hflip[b]; \
-    [3:v]edgedetect[c]; \
-    [0:v][a]hstack=inputs=2[top]; \
-    [b][c]hstack=inputs=2[bottom]; \
-    [top][bottom]vstack=inputs=2[out]"
 
     pprint(
         filter_utils.compose_graph(
@@ -128,13 +113,6 @@ def test_compose_graph():
         )
     )
 
-    f = "[0:v]pad=iw*2:ih*2[a]; \
-    [1:v]negate[b]; \
-    [2:v]hflip[c]; \
-    [3:v]edgedetect[d]; \
-    [a][b]overlay=w[x]; \
-    [x][c]overlay=0:h[y]; \
-    [y][d]overlay=w:h[out]"
 
     pprint(
         filter_utils.compose_graph(
@@ -163,7 +141,6 @@ def test_compose_graph():
         )
     )
 
-    f = "[0:v]hflip,setpts=PTS-STARTPTS[a];[1:v]setpts=PTS-STARTPTS[b];[a][b]overlay"
 
     pprint(
         filter_utils.compose_graph(

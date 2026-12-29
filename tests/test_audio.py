@@ -91,7 +91,7 @@ def test_read_filter():
 
     T = 0.51111
     T = 0.49805
-    fs, x = audio.read(
+    _fs, _x = audio.read(
         [url, url],
         t=T,
         show_log=True,
@@ -112,7 +112,7 @@ def test_read_write():
         print(out_url)
         print(x["shape"], x["dtype"])
         audio.write(out_url, fs, x)
-        fs, y = audio.read(out_url, sample_fmt="flt")
+        fs, _y = audio.read(out_url, sample_fmt="flt")
         print(probe.audio_streams_basic(out_url))
 
         out_url = path.join(tmpdirname, re.sub(r"\..*?$", ".wav", path.basename(url)))
@@ -163,6 +163,10 @@ def test_filter():
     assert output["dtype"] == "<i2"
 
     output_rate, output = audio.filter("[in]bandpass[out]", input_rate, input)
+
+    output_rate, output = audio.filter(None, input_rate, input, ac=1, ar=8000)
+    assert output_rate == 8000
+    assert len(output["shape"]) == 1
 
 
 def test_read_buffin():

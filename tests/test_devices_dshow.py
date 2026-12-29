@@ -1,9 +1,10 @@
-import logging
 import os
-from ffmpegio.plugins.devices import dshow
-from ffmpegio.path import check_version
-from ffmpegio import devices
+
 import pytest
+
+from ffmpegio import devices
+from ffmpegio.path import check_version
+from ffmpegio.plugins.devices import dshow
 
 
 @pytest.mark.skipif(os.name != "nt", reason="only run on windows")
@@ -12,12 +13,12 @@ def test_dshow():
         devices.scan()
         try:
             devs = devices.SOURCES["dshow"]["list"]
-        except:
+        except:  # noqa: E722
             print("no dshow device found")
             return
     else:
         devs = dshow._scan()
-    for _, spec in devs.items():
+    for spec in devs.values():
         print(dshow._resolve([spec]))
         print(dshow._list_options(spec))
     if devs:

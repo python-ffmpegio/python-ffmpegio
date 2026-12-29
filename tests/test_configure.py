@@ -61,7 +61,7 @@ def test_process_url_inputs(url, opts, defopts, ret):
     open_file = info["src_type"] in ("fileobj", "buffer")
     try:
         if open_file:
-            fileobj = open(url, "rb")
+            fileobj = open(url, "rb")  # noqa: SIM115
             if info["src_type"] == "buffer":
                 info["buffer"] = url = fileobj.read()
             else:
@@ -168,7 +168,7 @@ def test_map_outputs_auto_map(inputs, input_info, filters_complex, ret):
     args = configure.empty()
     args["inputs"].extend(inputs)
     if filters_complex is not None:
-        filters_complex, fg_info = analyze_complex_filtergraphs(
+        filters_complex, _fg_info = analyze_complex_filtergraphs(
             fgb.as_filtergraph(filters_complex), args["inputs"], input_info
         )
         args["global_options"] = {"filter_complex": filters_complex}
@@ -208,9 +208,9 @@ def test_map_outputs_resolve_raw_output_streams(
     args, input_info = request.getfixturevalue(ffmpeg_url_inputs)
 
     if filters_complex is None:
-        fg_info = None
+        pass
     else:
-        filters_complex, fg_info = analyze_complex_filtergraphs(
+        filters_complex, _fg_info = analyze_complex_filtergraphs(
             fgb.as_filtergraph(filters_complex), args["inputs"], input_info
         )
         args["global_options"] = {"filter_complex": filters_complex}

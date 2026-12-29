@@ -28,7 +28,6 @@ def test_compose():
 @pytest.mark.parametrize(
     "expr, pad, filter, chain, exclude_chainable, chainable_first, include_connected, ret",
     [
-        # fmt: off
         ("color,nullsink", None, None, None, False, False, False, []),
         (
             "vstack,hstack",
@@ -66,7 +65,6 @@ def test_compose():
             True,
             [(0, 0), (0, 1), (1, 0), (1, 1)],
         ),
-        # fmt: on
     ],
 )
 def test_iter_input_pads(
@@ -105,7 +103,6 @@ def test_iter_input_pads(
 @pytest.mark.parametrize(
     "expr, pad, filter, chain, exclude_chainable, chainable_first, include_connected, ret",
     [
-        # fmt: off
         (
             "split,split",
             None,
@@ -116,7 +113,6 @@ def test_iter_input_pads(
             False,
             [(0, 0), (1, 0), (1, 1)],
         ),
-        # fmt: on
     ],
 )
 def test_iter_output_pads(
@@ -160,7 +156,6 @@ def test_iter_chains():
 @pytest.mark.parametrize(
     "op, lhs,rhs,expected",
     [
-        # fmt:off
         (  # 0
             operator.__add__,
             fgb.Chain("scale"),
@@ -252,7 +247,6 @@ def test_iter_chains():
             "[UNC0]split[v1][v2]",
         ),
         # (operator.__rshift__, fgb.Graph("split[out1][out2]"), ('[out1]', '[over]', "[base][over]overlay"), "split[out1][out2];[base][out1]overlay"),
-        # fmt:on
     ],
 )
 def test_ops(op, lhs, rhs, expected):

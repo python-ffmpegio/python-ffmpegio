@@ -1,13 +1,13 @@
 import pytest
 
-import ffmpegio.filtergraph.presets as presets
+from ffmpegio.filtergraph import presets
 
 
 @pytest.mark.parametrize(
     "kwargs",
     [
-        dict(crop=None, flip=None, transpose=None),
-        dict(scale=1.2, crop=100, flip="both", transpose=90),
+        {"crop": None, "flip": None, "transpose": None},
+        {"scale": 1.2, "crop": 100, "flip": "both", "transpose": 90},
     ],
 )
 def test_video_basic_filter(kwargs):

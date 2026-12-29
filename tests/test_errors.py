@@ -1,7 +1,7 @@
-import tempfile
-from ffmpegio.ffmpegprocess import run
-from ffmpegio import FFmpegError, caps
 import pytest
+
+from ffmpegio import FFmpegError, caps
+from ffmpegio.ffmpegprocess import run
 
 
 def test_errors():
@@ -9,7 +9,7 @@ def test_errors():
     assert FFmpegError(out.stderr).ffmpeg_msg == "No ffmpeg command argument specified"
 
     out = run(
-        {"inputs": [("fake.avi", None)], "outputs": [], "global_options": {}},
+        {"inputs": [("fake.avi", {})], "outputs": [], "global_options": {}},
         capture_log=True,
     )
     assert FFmpegError(out.stderr).ffmpeg_msg in (

@@ -1,5 +1,5 @@
-from ffmpegio.utils import parser
 from ffmpegio import FilterGraph
+from ffmpegio.utils import parser
 
 
 def test_ffmpeg():
@@ -37,7 +37,8 @@ def test_parse_options():
     s = r"-filter_complex \
     '[#0x2ef] setpts=PTS+1/TB [sub] ; [#0x2d0] [sub] overlay' \
     -sn -map '#0x2dc'"
-    parser.parse_options(s) == {
+
+    assert parser.parse_options(s) == {
         "filter_complex": "\n",
         "#0x2ef] setpts=PTS+1/TB [sub] ; [#0x2d0] [sub] overlay": "\n",
         "sn": None,
@@ -85,13 +86,13 @@ def test_compose():
 
     assert (
         parser.compose(
-            dict(
-                inputs=[("/tmp/a.wav", {})],
-                outputs=[
+            {
+                "inputs": [("/tmp/a.wav", {})],
+                "outputs": [
                     ("/tmp/a test.mp2", {"map": "0:a", "b:a": "64k"}),
                     ("/tmp/b.mp2", {"map": "0:a", "b:a": "128k"}),
                 ],
-            ),
+            },
             command="ffmpeg",
             shell_command=True,
         )

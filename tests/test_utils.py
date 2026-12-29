@@ -36,7 +36,7 @@ def test_string_escaping():
 
 
 def test_get_pixel_config():
-    with pytest.raises(Exception):
+    with pytest.raises(ValueError):
         utils.get_pixel_config("yuv")  # unknown format
     cfg = utils.get_pixel_config("rgb24")  # unknown format
     assert cfg[0] == "rgb24" and cfg[1] == 3 and cfg[2] == "|u1"

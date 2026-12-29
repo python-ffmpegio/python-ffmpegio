@@ -61,7 +61,6 @@ def test_read_write():
 
 def test_read():
     url = "tests/assets/testvideo-1m.mp4"
-    outext = ".mp4"
 
     info = probe.video_streams_basic(url)[0]
     # info = probe.inquire(url)
@@ -69,7 +68,7 @@ def test_read():
 
     fs, A = video.read(url, vframes=10)
 
-    T = 10 / fs
+    10 / fs
     n0 = 2
     N = 5
     fs, B = video.read(url, vframes=10, ss_in=float(n0 / fs))

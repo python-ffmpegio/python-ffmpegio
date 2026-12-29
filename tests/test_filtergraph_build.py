@@ -7,7 +7,6 @@ from ffmpegio import filtergraph as fgb
 @pytest.mark.parametrize(
     "left,right, from_left, to_right, chain_siso, ret",
     [
-        # fmt: off
         ("scale", "fps", (0, 0, 0), (0, 0, 0), True, "[UNC0]scale,fps[UNC1]"),
         ("scale", "fps", (0, 0, 0), (0, 0, 0), False, "[UNC0]scale[L0];[L0]fps[UNC1]"),
         (
@@ -45,7 +44,6 @@ from ffmpegio import filtergraph as fgb
             True,
             "[UNC0]scale[L0];[L0][0:v]vstack[out]",
         ),
-        # fmt: on
     ],
 )
 def test_connect(left, right, from_left, to_right, chain_siso, ret):
@@ -60,7 +58,6 @@ def test_connect(left, right, from_left, to_right, chain_siso, ret):
 @pytest.mark.parametrize(
     "left,right,how,n_links,strict,unlabeled_only,ret",
     [
-        # fmt: off
         ("scale", "fps", "all", 0, False, False, "scale,fps"),
         ("scale", "fps,eq", "all", 0, False, False, "scale,fps,eq"),
         ("scale,fps", "eq", "all", 0, False, False, "scale,fps,eq"),
@@ -119,7 +116,6 @@ def test_connect(left, right, from_left, to_right, chain_siso, ret):
             True,
             "[UNC0]split[out],[in]vstack[UNC1]",
         ),
-        # fmt: on
     ],
 )
 def test_join(left, right, how, n_links, strict, unlabeled_only, ret):

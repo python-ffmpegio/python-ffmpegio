@@ -1,4 +1,3 @@
-import logging
 from ffmpegio import configure, ffmpegprocess, utils
 
 # logging.basicConfig(level=logging.DEBUG)

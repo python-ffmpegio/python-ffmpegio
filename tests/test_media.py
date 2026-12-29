@@ -14,13 +14,13 @@ url2 = "tests/assets/testaudio-1m.mp3"
 @pytest.mark.parametrize(
     "urls,streams, kwargs,nout",
     [
-        (url, (), dict(t=1, show_log=True), 4),
-        (url, ("v", "v", "a", "a"), dict(t=1, show_log=True), 4),
-        ((url1, url2), (), dict(t=1, show_log=True), 2),
+        (url, (), {"t": 1, "show_log": True}, 4),
+        (url, ("v", "v", "a", "a"), {"t": 1, "show_log": True}, 4),
+        ((url1, url2), (), {"t": 1, "show_log": True}, 2),
         (
             url1,
             (),
-            dict(t=1, filter_complex="[0:0]split[out1][out2]", show_log=True),
+            {"t": 1, "filter_complex": "[0:0]split[out1][out2]", "show_log": True},
             2,
         ),
     ],
@@ -46,7 +46,7 @@ def test_media_read(urls, streams, kwargs, nout):
 )
 def test_media_read_out_keys(streams, options, out_keys):
 
-    r, d = ff.media.read(url, *streams, **options, vframes=1)
+    r, _d = ff.media.read(url, *streams, **options, vframes=1)
     assert set(r.keys()) == set(out_keys)
 
 
@@ -96,7 +96,7 @@ def test_media_filter(output_options,out_keys):
 
     print(f"video: {len(F['buffer'])} bytes | audio: {len(x['buffer'])} bytes")
 
-    outrates, outdata = ff.media.filter(
+    outrates, _outdata = ff.media.filter(
         ["[0:v:0][1:v:0]vstack,split[out0]", "[2:a:0][3:a:0]amerge[out2]"],
         "vvaa",  # 4 inputs
         (fps, F),

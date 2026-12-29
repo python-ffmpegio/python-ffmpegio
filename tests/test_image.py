@@ -92,7 +92,7 @@ def test_filter():
         flip="horizontal",
         transpose="clock",
     )
-    J = image.filter(vf, I, show_log=True)
+    image.filter(vf, I, show_log=True)
 
 
 @pytest.mark.parametrize(

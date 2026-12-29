@@ -27,8 +27,8 @@ def iter_sliding_wform(x=None, nsample_per_frame=1000, nframes=30, nwin=10000):
         1,
         1,
         facecolor="k",
-        gridspec_kw=dict(left=0, bottom=0, right=1, top=1),
-        subplot_kw=dict(frameon=False, xmargin=0, xticks=[], yticks=[]),
+        gridspec_kw={"left": 0, "bottom": 0, "right": 1, "top": 1},
+        subplot_kw={"frameon": False, "xmargin": 0, "xticks": [], "yticks": []},
     )
     try:
         hcur = ax.axvline(0, c="y", lw=1)

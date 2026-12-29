@@ -1,6 +1,8 @@
-import pytest
-import ffmpegio.caps as caps
 from pprint import pprint
+
+import pytest
+
+from ffmpegio import caps
 
 
 def test_all():
@@ -9,12 +11,12 @@ def test_all():
     caps.bsfilters()
     # print(filters)
     caps.codecs()
-    encs = caps.encoders()
-    decs = caps.decoders()
+    caps.encoders()
+    caps.decoders()
     caps.formats()
     caps.devices()
-    muxes = caps.muxers()
-    demuxes = caps.demuxers()
+    caps.muxers()
+    caps.demuxers()
     caps.protocols()
     caps.pix_fmts()
     caps.sample_fmts()

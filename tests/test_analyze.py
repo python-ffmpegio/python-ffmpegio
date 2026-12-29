@@ -1,7 +1,10 @@
-from pprint import pprint
-from ffmpegio import analyze, path as ffmpeg_path
 import logging
+from pprint import pprint
+
 import pytest
+
+from ffmpegio import analyze
+from ffmpegio import path as ffmpeg_path
 
 logging.basicConfig(level=logging.DEBUG)
 
