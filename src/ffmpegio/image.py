@@ -166,21 +166,7 @@ def write(
     :param options: FFmpeg options, append '_in' for input option names (see :doc:`options`)
     """
 
-    # if filter_complex is not defined use '0:V:0' as default mapping
-    if (
-        not any(
-            (o in options)
-            for o in (
-                "filter_complex",
-                "lavfi",
-                "/filter_complex",
-                "/lavfi",
-                "filter_complex_script",
-            )
-        )
-        and "map" not in options
-    ):
-        options["map"] = "0:V:0"
+    
 
     options["vframes" if "vframes" in options else "frames:v"] = 1
 

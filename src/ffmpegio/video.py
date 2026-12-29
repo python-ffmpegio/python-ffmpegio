@@ -200,21 +200,6 @@ def write(
     :param options: FFmpeg options, append '_in' for input option names (see :doc:`options`)
     """
 
-    # if filter_complex is not defined use '0:V:0' as default mapping
-    if (
-        not any(
-            (o in options)
-            for o in (
-                "filter_complex",
-                "lavfi",
-                "/filter_complex",
-                "/lavfi",
-                "filter_complex_script",
-            )
-        )
-        and "map" not in options
-    ):
-        options["map"] = "0:V:0"
 
     # initialize FFmpeg argument dict and get input & output information
     args, input_info, output_info = configure.init_media_write(
