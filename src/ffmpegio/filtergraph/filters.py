@@ -148,6 +148,22 @@ class Filter(abc.FilterGraphObject, tuple):
         # create the final tuple
         return tuple.__new__(Filter, proto)
 
+    # def __eq__(self, value: FilterGraphObject | str) -> bool:
+    def __eq__(self, value: object) -> bool:
+        try:
+            return tuple.__eq__(self, as_filter(value))
+        except FiltergraphConversionError:
+            return False
+
+    # def __ne__(self, value: FilterGraphObject | str) -> bool:
+    def __ne__(self, value: object) -> bool:
+        try:
+            return tuple.__ne__(self, as_filter(value))
+        except FiltergraphConversionError:
+            return True
+
+        return super().__ne__(value)
+
     def copy(self) -> Filter:
         return self
 

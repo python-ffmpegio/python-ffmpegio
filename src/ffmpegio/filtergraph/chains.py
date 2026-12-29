@@ -84,6 +84,20 @@ class Chain(abc.FilterGraphObject, UserList):
 
         super().__init__([as_filter(spec) for spec in filter_specs])
 
+    # def __eq__(self, value: FilterGraphObject | str) -> bool:
+    def __eq__(self, value: object) -> bool:
+        try:
+            return UserList.__eq__(self, as_filterchain(value))
+        except FiltergraphConversionError:
+            return False
+
+    # def __ne__(self, value: FilterGraphObject | str) -> bool:
+    def __ne__(self, value: object) -> bool:
+        try:
+            return UserList.__ne__(self, as_filterchain(value))
+        except FiltergraphConversionError:
+            return True
+
     def copy(self) -> Chain:
         return Chain(self)
 

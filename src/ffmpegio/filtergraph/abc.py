@@ -699,23 +699,12 @@ class FilterGraphObject(ABC):
         """
 
     # def __eq__(self, value: FilterGraphObject | str) -> bool:
-    def __eq__(self, value: object) -> bool:
-
-        try:
-            value = fgb.convert.as_filtergraph_object_like(value, self)
-        except Exception:
-            return False
-
-        return super().__eq__(value)
+    @abstractmethod
+    def __eq__(self, value: object) -> bool: ...
 
     # def __ne__(self, value: FilterGraphObject | str) -> bool:
-    def __ne__(self, value: object) -> bool:
-        try:
-            value = fgb.convert.as_filtergraph_object_like(value, self)
-        except Exception:
-            return True
-
-        return super().__ne__(value)
+    @abstractmethod
+    def __ne__(self, value: object) -> bool: ...
 
     def __str__(self) -> str:
         return self.compose(False, False)

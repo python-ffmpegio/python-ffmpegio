@@ -208,6 +208,20 @@ class Graph(abc.FilterGraphObject, UserList):
         """Filter|None: swscale flags for automatically inserted scalers
         """
 
+    # def __eq__(self, value: FilterGraphObject | str) -> bool:
+    def __eq__(self, value: object) -> bool:
+        try:
+            return UserList.__eq__(self, as_filtergraph(value))
+        except FiltergraphConversionError:
+            return False
+
+    # def __ne__(self, value: FilterGraphObject | str) -> bool:
+    def __ne__(self, value: object) -> bool:
+        try:
+            return UserList.__ne__(self, as_filtergraph(value))
+        except FiltergraphConversionError:
+            return True
+
     @property
     def links(self) -> GraphLinks | None:
         return self._links
