@@ -164,28 +164,24 @@ IntervalSpec = (
     | tuple[str | float, str | int | float]
     | dict[Literal["start", "start_offset", "end"], str | float]
 )
-""" Union type to specify the FFprobe read_intervals option
+""" Union type to specify the :code:`intervals` argument of :py:func:`frames()` and :py:func:`packets()`
 
     FFprobe will seek to the interval starting point and will continue reading 
-    from that. An IntervalSpec argument can be specified in multiple ways to 
-    form the FFprobe read_intervals option:
+    from that. An :code:`IntervalSpec` argument can be specified in multiple ways to 
+    form the FFprobe :code:`-read_intervals` option:
 
-    #. ``str`` - pass through the argument as-is to ffprobe
-    #. ``int`` - read this numbers of packets to read from the beginning of the 
-    #               file
-    #. ``float`` - read packets over this duration in seconds from the beginning 
-    #               of the file
-    #. ``tuple[str|float, str|int|float]`` - sets (start, end) points
-        * start: ``str`` = as-is, ``float`` = starting time in seconds
-        * end: ``str`` = as-is, ``int`` = offset in # of packets, 
-                ``float`` = offset in seconds
-    #. ``dict`` - specifies start and end points with the following keys:
-        * ``'start'``        - (``str|float``) start time
-        * ``'start_offset'`` - (``str|float``) start time offset from the 
-                                previous read. Ignored if ``'start'`` is present.
-        * ``'end'``          - (``str|float``) end time
-        * ``'end_offset'``   - (``str|float|int``) end time offset from the start
-                                time. Ignored if ``'end'`` is present.
+    #. :code:`str` - pass through the argument as-is to ffprobe
+    #. :code:`int` - read this numbers of packets to read from the beginning of the file
+    #. :code:`float` - read packets over this duration in seconds from the beginning of the file
+    #. :code:`tuple[str|float, str|int|float]` - sets (start, end) points
+        * start: :code:`str` = as-is, :code:`float` = starting time in seconds
+        * end: :code:`str` = as-is, :code:`int` = offset in # of packets, 
+                :code:`float` = offset in seconds
+    #. :code:`dict` - specifies start and end points with the following keys:
+        * :code:`'start'`        - (:code:`str|float`) start time
+        * :code:`'start_offset'` - (:code:`str|float`) start time offset from the previous read. Ignored if :code:`'start'` is present.
+        * :code:`'end'`          - (:code:`str|float`) end time
+        * :code:`'end_offset'`   - (:code:`str|float|int`) end time offset from the start time. Ignored if :code:`'end'` is present.
 """
 
 
@@ -193,11 +189,8 @@ def _add_read_intervals(args, intervals: IntervalSpec | Sequence[IntervalSpec]):
     """add -read_intervals option to ffprobe argumnets
 
     :param args: argument list under construction
-    :type args: list[str]
     :param intervals: interval specification
-    :type intervals: str, int, float, seq[str|float,str|int|float], dict, seq[dict]
     :return: same as args input
-    :rtype: list[str]
 
     """
 
@@ -310,6 +303,7 @@ def run(
     :param streams: A stream_specifier to select only specific streams, defaults
         to probe all streams. This option affects only the sections related to
         streams (e.g. streams, packets, etc.).
+    :type streams: str | int | StreamSpecDict | None
     :param intervals: Specifies the intervals to probe, defaults to probe the
         entire duration. Read_intervals must be an interval specification or a
         sequence of interval specifications. FFprobe will seek to the interval
@@ -326,30 +320,30 @@ def run(
         corresponding stream section, defaults to False
     :param data: True to probe payload data, defaults to False. Data are dumped
         as a hexadecimal or ASCII dump (other formats can be selected using
-        ``data_dump_format``). Coupled with ``entries='packets'``, it will dump
-        the packets' data. Coupled with ``entries='streams'``, it will dump the
+        :code:`data_dump_format`). Coupled with :code:`entries='packets'`, it will dump
+        the packets' data. Coupled with :code:`entries='streams'`, it will dump the
         codec extradata. The dump is printed as the "data" field. It may contain
         newlines.
     :param data_hash: When specified, a hash of payload data is included,
-            for packets with ``entries='packets'`` and
-            for codec extradata with ``entries='streams'``.
+            for packets with :code:`entries='packets'` and
+            for codec extradata with :code:`entries='streams'`.
         Hashes are not provided by default.
     :param data_dump_format: Specify a format used for the data dumps enabled
-        with ``data=True``. The default is ``'xxd'`` which is a hexdump format
-        compatible with the well-known xxd program. ``'base64'`` is also
+        with :code:`data=True`. The default is :code:`'xxd'` which is a hexdump format
+        compatible with the well-known xxd program. :code:`'base64'` is also
         supported.
-    :param log: Loglevel in an integer value, defaults to None to disable
+    :param log: Loglevel in an integer value, defaults to :code:`None`  to disable
         logging. If provided, logging information from the decoder about each
         frame according to the loglevel value. This option is only relevant for
-        ``entries='frames'``. The logged information in the ``'log'`` section.
+        :code:`entries='frames'`. The logged information in the :code:`'log'` section.
     :param private_data: True to include private data, that is data depending on
-        the format of the particular shown element, defaults to None
+        the format of the particular shown element, defaults to :code:`None`
     :param keep_optional_fields: False to omit the fields with invalid or non-
-        applicable values. True to include those fields with ``None`` as their
+        applicable values. True to include those fields with :code:`None` as their
         values.
     :param analyze_frames: Analyze frames and/or their side data up to the
         provided read interval, providing additional information that may be
-        useful at a stream level. Must be paired with the ``entries='streams'``
+        useful at a stream level. Must be paired with the :code:`entries='streams'`
         to have an effect, defaults to False
     :param bitexact: True to force bitexact output, useful to produce output
         which is not dependent on the specific build, defaults to False
@@ -466,12 +460,12 @@ def full_details(
     :param show_chapters: True to return chapter info, defaults to False
     :param show_streams: True to return stream group info, defaults to False
     :param select_streams: Stream specifier of the streams to get info of,
-        defaults to None to retrieve all
+        defaults to :code:`None`  to retrieve all
     :param keep_str_values: True to keep all field values as str,
                             defaults to False to convert numeric values
     :param sp_kwargs: Additional keyword arguments for :py:func:`subprocess.run`,
                       default to None
-    :param f: Use the specified media container format, defaults to None (auto-detect)
+    :param f: Use the specified media container format, defaults to :code:`None`  (auto-detect)
     :return: media file information
 
     """
@@ -537,22 +531,8 @@ def format_basic(
                             defaults to False to convert numeric values
     :param sp_kwargs: Additional keyword arguments for :py:func:`subprocess.run`,
                       default to None
-    :param f: Use the specified media container format, defaults to None (auto-detect)
+    :param f: Use the specified media container format, defaults to :code:`None`  (auto-detect)
     :return: set of media format information.
-
-
-    Media Format Information Entries
-
-    ===========  =====
-    name         type
-    ===========  =====
-    filename     int
-    nb_streams   str
-    format_name  str
-    start_time   float
-    duration     float
-    ===========  =====
-
     """
 
     default_entries = (
@@ -596,20 +576,10 @@ def streams_basic(
                             defaults to False to convert numeric values
     :param sp_kwargs: Additional keyword arguments for :py:func:`subprocess.run`,
                       default to None
-    :param stream_spec: Specify stream specification, defaults to None
-    :type stream_spec: str | None, optional
-    :param f: Use the specified media container format, defaults to None (auto-detect)
+    :param stream_spec: Specify stream specification, defaults to :code:`None`
+    :param f: Use the specified media container format, defaults to :code:`None`  (auto-detect)
     :return: List of the requested information of the matching media streams.
 
-    Media Stream Information dict Entries
-
-    ==========   ====
-    name         type
-    ==========   ====
-    index        int
-    codec_name   str
-    codec_type   str
-    ==========   ====
 
     """
 
@@ -627,6 +597,8 @@ def streams_basic(
 
 
 class VideoStreamInfoDict(TypedDict):
+    """Returned by :py:func:`video_streams_basic()`"""
+
     index: int
     codec_name: str
     width: int
@@ -664,27 +636,8 @@ def video_streams_basic(
                             defaults to False to convert numeric values
     :param sp_kwargs: Additional keyword arguments for :py:func:`subprocess.run`,
                       default to None
-    :param f: Use the specified media container format, defaults to None (auto-detect)
+    :param f: Use the specified media container format, defaults to :code:`None`  (auto-detect)
     :return: List of video stream information.
-
-
-    Video Stream Information Entries
-
-    ====================  =========
-    name                  type
-    ====================  =========
-    index                 int
-    codec_name            str
-    width                 int
-    height                int
-    sample_aspect_ratio   Fraction
-    display_aspect_ratio  Fraction
-    pix_fmt               str
-    start_time            float
-    duration              float
-    frame_rate            Fraction
-    nb_frames             int
-    ====================  =========
 
     """
 
@@ -776,24 +729,8 @@ def audio_streams_basic(
                             defaults to False to convert numeric values
     :param sp_kwargs: Additional keyword arguments for :py:func:`subprocess.run`,
                       default to None
-    :param f: Use the specified media container format, defaults to None (auto-detect)
+    :param f: Use the specified media container format, defaults to :code:`None`  (auto-detect)
     :return: List of audio stream information.
-
-    Audio Stream Information Entries
-
-        ==============  =====
-        name            type
-        ==============  =====
-        index           int
-        codec_name      str
-        sample_fmt      str
-        sample_rate     int
-        channels        int
-        channel_layout  str
-        start_time      float
-        duration        float
-        nb_samples      int
-        ==============  =====
 
     """
 
@@ -870,8 +807,9 @@ def query(
     """Query specific fields of media format or stream
 
     :param url: URL of the media file/stream
-    :param streams: stream specifier, defaults to None to get format
-    :param fields: list of format/stream fields to retrieve, defaults to None (all fields)
+    :param streams: stream specifier, defaults to :code:`None`  to get format
+    :type streams: str | int | StreamSpecDict | None
+    :param fields: list of format/stream fields to retrieve, defaults to :code:`None`  (all fields)
     :param keep_optional_fields: True to return a missing optional field in the
                         returned dict with None or "N/A" (if keep_str_values
                         is True) as its value
@@ -879,11 +817,11 @@ def query(
                             defaults to False to convert numeric values
     :param sp_kwargs: Additional keyword arguments for :py:func:`subprocess.run`,
                       default to None
-    :param f: Use the specified media container format, defaults to None (auto-detect)
+    :param f: Use the specified media container format, defaults to :code:`None`  (auto-detect)
     :return: field name-value dict. If streams argument is given but does not specify
              index, a list of dict is returned instead
 
-    Note: Unlike :py:func:`video_stream_basic()` and :py:func:`audio_stream_basic()`,
+    Note: Unlike :py:func:`video_streams_basic()` and :py:func:`audio_streams_basic()`,
           :py:func:`query()` does not process ffprobe output except for the conversion
           from str to float/int.
 
@@ -930,16 +868,18 @@ def frames(
     """get frame information
 
     :param url: URL of the media file/stream
-    :param entries: names of frame attributes, defaults to None (get all attributes)
-    :param stream: stream specifier of the stream to retrieve the data of, defaults to None to get all streams
-    :param intervals: time intervals to retrieve the data, see below for the details, defaults to None (get all)
-    :param accurate_time: True to return all '\*_time' attributes to be computed from associated timestamps and
-                          stream timebase, defaults to False (= us accuracy)
+    :param entries: names of frame attributes, defaults to :code:`None`  (get all attributes)
+    :param streams: stream specifier of the stream to retrieve the data of, defaults to :code:`None`  to get all streams
+    :type streams: str | int | StreamSpecDict | None
+    :param intervals: time intervals to retrieve the data, see below for the details, defaults to :code:`None`  (get all)
+    :type intervals: IntervalSpec | Sequence[IntervalSpec] | None
+    :param accurate_time: True to return all :code::code:`*_time` attributes to be computed from associated timestamps and
+        stream timebase, defaults to False (= us accuracy)
     :param sp_kwargs: Additional keyword arguments for :py:func:`subprocess.run`,
-                      default to None
-    :param f: Use the specified media container format, defaults to None (auto-detect)
-    :return: frame information. list of dictionary if entries is None or a sequence; list of the selected entry
-             if entries is str (i.e., a single entry)
+        default to None
+    :param f: Use the specified media container format, defaults to :code:`None`  (auto-detect)
+    :return: frame information. list of dictionary if entries is None or a
+        sequence; list of the selected entry if entries is str (i.e., a single entry)
 
     """
 
@@ -1029,31 +969,33 @@ def packets(
     """get packet information
 
     :param url: URL of the media file/stream
-    :param entries: names of packet attributes, defaults to None (get all attributes)
-    :param stream: stream specifier of the stream to retrieve the data of,
-        defaults to None to get all streams
+    :param entries: names of packet attributes, defaults to :code:`None` (get all
+        attributes)
+    :param streams: stream specifier of the stream to retrieve the data of,
+        defaults to :code:`None` to get all streams
+    :type streams: str | int | StreamSpecDict | None
     :param intervals: time intervals to retrieve the data, see below for the
-        details, defaults to None (get all)
-    :param accurate_time: True to return all '\*_time' attributes to be computed
+        details, defaults to :code:`None`  (get all)
+    :type intervals: IntervalSpec | Sequence[IntervalSpec] | None
+    :param accurate_time: True to return all :code::code:`*_time` attributes to be computed
         from associated timestamps and stream timebase, defaults to False
         (= us accuracy)
     :param data: True to probe payload data, defaults to False. Data are dumped
         as a hexadecimal or ASCII dump (other formats can be selected using
-        ``data_dump_format``). Coupled with ``entries='packets'``, it will dump
-        the packets' data. Coupled with ``entries='streams'``, it will dump the
+        :code:`data_dump_format`). Coupled with :code:`entries='packets'`, it will dump
+        the packets' data. Coupled with :code:`entries='streams'`, it will dump the
         codec extradata. The dump is printed as the "data" field. It may contain
         newlines.
     :param data_hash: When specified, a hash of payload data is included,
-            for packets with ``entries='packets'`` and
-            for codec extradata with ``entries='streams'``.
-        Hashes are not provided by default.
+        for packets with :code:`entries='packets'` and for codec extradata with
+        :code:`entries='streams'`. Hashes are not provided by default.
     :param data_dump_format: Specify a format used for the data dumps enabled
-        with ``data=True``. The default is ``'xxd'`` which is a hexdump format
-        compatible with the well-known xxd program. ``'base64'`` is also
+        with :code:`data=True`. The default is :code:`'xxd'` which is a hexdump format
+        compatible with the well-known xxd program. :code:`'base64'` is also
         supported.
     :param sp_kwargs: Additional keyword arguments for :py:func:`subprocess.run`,
                       default to None
-    :param f: Use the specified media container format, defaults to None (auto-detect)
+    :param f: Use the specified media container format, defaults to :code:`None`  (auto-detect)
     :return: packet information. a list of dictionary if entries is None or
         a sequence; list of the selected entry if entries is str (i.e., a single entry)
 

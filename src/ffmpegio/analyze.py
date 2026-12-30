@@ -36,30 +36,19 @@ def loudnorm(
     """run analysis (first pass) of EBU R128 loudness normalization
 
     :param url: input url
-    :type url: str
-    :param i: integrated loudness target, defaults to None
-    :type i: float, optional
-    :param lra: loudness range target, defaults to None
-    :type lra: float, optional
-    :param tp: maximum true peak, defaults to None
-    :type tp: float, optional
-    :param offset: offset gain, defaults to None
-    :type offset: float, optional
-    :param linear: True to normalize by linearly scaling the source audio, False to normalize dynamically, defaults to None
-    :type linear: bool, optional
-    :param dual_mono: True to treat mono input files as "dual-mono", defaults to None
-    :type dual_mono: bool, optional
-    :param af: preceding filter chain, defaults to None
-    :type af: str, optional
-    :param progress: progress callback function, defaults to None
-    :type progress: callable object, optional
-    :param overwrite: True to overwrite if output url exists, defaults to None
+    :param i: integrated loudness target, defaults to :code:`None`
+    :param lra: loudness range target, defaults to :code:`None`
+    :param tp: maximum true peak, defaults to :code:`None`
+    :param offset: offset gain, defaults to :code:`None`
+    :param linear: True to normalize by linearly scaling the source audio, False to normalize dynamically, defaults to :code:`None`
+    :param dual_mono: True to treat mono input files as "dual-mono", defaults to :code:`None`
+    :param af: preceding filter chain, defaults to :code:`None`
+    :param progress: progress callback function, defaults to :code:`None`
+    :type progress: ProgressCallable | None
+    :param overwrite: True to overwrite if output url exists, defaults to :code:`None`
                       (auto-select)
-    :type overwrite: bool, optional
     :param return_stats: True to return stats instead of loudnorm options, defaults to False
-    :type return_stats: bool, optional
     :return: second pass loudnorm filter spec str or analysis stats
-    :rtype: str or dict
     """
 
     loudnorm_opts = {
@@ -116,7 +105,7 @@ def loudnorm(
 
 
 class MetadataLogger(ABC):
-    """Abstract class for :py:func:`analyze.run` frame metadata loggers"""
+    """Abstract class for :py:func:`run()` frame metadata loggers"""
 
     media_type: Literal["video", "audio"]  #: (static) target stream media type
     meta_names: tuple[str]  #: (static) metadata names to be logged
@@ -145,13 +134,12 @@ class MetadataLogger(ABC):
         :param key: secondary metadata key if found
         :param value: metadata value
 
-        This method is called by :py:func:`analyze.run` if a metadata line begins
-        with one of the class' ``meta_names`` entry. The `log` method shall store
+        This method is called by :py:func:`run()` if a metadata line begins
+        with one of the class' :code:`meta_names` entry. The :py:meth:`log()` method shall store
         the metadata info in a private storage property of the class so they can be
-        returned later by the `output` property.
+        returned later by the :code:`output` property.
 
         """
-        ...
 
 
 def run(
@@ -169,18 +157,19 @@ def run(
     :param url: video file url
     :param loggers: class object with the metadata logging interface
     :param references: reference input urls or pairs of url and input option
-        dict, defaults to None
-    :param ss: start time to process, defaults to None
-    :type ss: int, float, str, optional
-    :param t: duration of data to process, defaults to None
-    :type t: int, float, str, optional
-    :param to: stop processing at this time (ignored if t is also specified), defaults to None
-    :type to: int, float, str, optional
-    :param time_units: units of detected time stamps (not for ss, t, or to), defaults to None ('seconds')
+        dict, defaults to :code:`None`
+    :param ss: start time to process, defaults to :code:`None`
+    :type ss: int, float, str
+    :param t: duration of data to process, defaults to :code:`None`
+    :type t: int, float, str
+    :param to: stop processing at this time (ignored if t is also specified), defaults to :code:`None`
+    :type to: int, float, str
+    :param time_units: units of detected time stamps (not for ss, t, or to), defaults to :code:`None`  ('seconds')
     :param start_at_zero: ignore start time, defaults to False
-    :param progress: progress callback function, defaults to None
+    :param progress: progress callback function, defaults to :code:`None`
+    :type progress: ProgressCallable | None
     :param show_log: True to show FFmpeg log messages on the console,
-        defaults to None (no show/capture)
+        defaults to :code:`None`  (no show/capture)
     :param options: FFmpeg (primary) input options.
     :returns: logger objects passed in
     """
@@ -302,8 +291,8 @@ class ScDet(MetadataLogger):
     :param all_scores: True to return scene scores on all the frames, defaults to False
     :param options: FFmpeg filter options (see below)
 
-    FFmpeg ``scdet`` filter options
-    -------------------------------
+    FFmpeg :code:`scdet` filter options
+    -----------------------------------
 
     =========  =====  ===============
     name       type   description
@@ -334,12 +323,14 @@ class ScDet(MetadataLogger):
         score: tuple[float]  #: scene change scores
         mafd: tuple[float]  #: mafd scores
 
-    #: (static) target stream media type
     media_type = "video"
-    #: (static) metadata names to be logged
+    """(static) target stream media type"""
+
     meta_names = ("scd",)
-    #: (static) name of the FFmpeg filter to use
+    """(static) metadata names to be logged"""
+
     filter_name = "scdet"
+    """(static) name of the FFmpeg filter to use"""
 
     def __init__(self, all_scores=False, **options) -> None:
         self.all_scores = all_scores
@@ -355,10 +346,10 @@ class ScDet(MetadataLogger):
         :param key: secondary metadata key if found
         :param value: metadata value
 
-        This method is called by :py:func:`analyze.run` if a metadata line begins
-        with one of the class' ``meta_names`` entry. The `log` method shall store
+        This method is called by :py:func:`run()` if a metadata line begins
+        with one of the class' :code:`meta_names` entry. The :py:meth:`log()` method shall store
         the metadata info in a private storage property of the class so they can be
-        returned later by the `output` property.
+        returned later by the :code:`output` property.
 
         """
         if key == "mafd":  # always the first entry / frame
@@ -395,8 +386,8 @@ class BlackDetect(MetadataLogger):
 
     :param options: FFmpeg filter options (see below)
 
-    FFmpeg ``blackdetect`` filter options
-    -------------------------------------
+    FFmpeg :code:`blackdetect` filter options
+    -----------------------------------------
 
     ======================  =====  ===============
     name                    type   description
@@ -417,12 +408,14 @@ class BlackDetect(MetadataLogger):
             float | int | None, float | int | None
         ]  #: pairs of start and end timestamps of black intervals
 
-    #: (static) target stream media type
     media_type = "video"
-    #: (static) metadata names to be logged
+    """(static) target stream media type"""
+
     meta_names = ("black_start", "black_end")
-    #: (static) name of the FFmpeg filter to use
+    """(static) metadata names to be logged"""
+
     filter_name = "blackdetect"
+    """(static) name of the FFmpeg filter to use"""
 
     def __init__(self, **options):
         self.options = options
@@ -434,10 +427,10 @@ class BlackDetect(MetadataLogger):
         :param t: timestamps in seconds, frames, or pts
         :param name: metadata key
 
-        This method is called by :py:func:`analyze.run` if a metadata line begins
-        with one of the class' ``meta_names`` entry. The `log` method shall store
+        This method is called by :py:func:`run()` if a metadata line begins
+        with one of the class' :code:`meta_names` entry. The :py:meth:`log()` method shall store
         the metadata info in a private storage property of the class so they can be
-        returned later by the `output` property.
+        returned later by the :code:`output` property.
 
         """
         if name == "black_start":
@@ -458,8 +451,8 @@ class BlackFrame(MetadataLogger):
 
     :param options: FFmpeg filter options (see below)
 
-    FFmpeg ``blackframe`` filter options
-    ------------------------------------
+    FFmpeg :code:`blackframe` filter options
+    ----------------------------------------
 
     =========  ====  ===============
     name       type  description
@@ -470,12 +463,14 @@ class BlackFrame(MetadataLogger):
 
     """
 
-    #: (static) target stream media type
     media_type = "video"
-    #: (static) metadata names to be logged
+    """(static) target stream media type"""
+
     meta_names = "blackframe"
-    #: (static) name of the FFmpeg filter to use
+    """(static) metadata names to be logged"""
+
     filter_name = "blackframe"
+    """(static) name of the FFmpeg filter to use"""
 
     class BlackFrames(NamedTuple):
         """output log namedtuple subclass"""
@@ -495,10 +490,10 @@ class BlackFrame(MetadataLogger):
         :param key: secondary metadata key if found
         :param value: metadata value
 
-        This method is called by :py:func:`analyze.run` if a metadata line begins
-        with one of the class' ``meta_names`` entry. The `log` method shall store
+        This method is called by :py:func:`run()` if a metadata line begins
+        with one of the class' :code:`meta_names` entry. The :py:meth:`log()` method shall store
         the metadata info in a private storage property of the class so they can be
-        returned later by the `output` property.
+        returned later by the :code:`output` property.
 
         """
         if key != "pblack":
@@ -516,8 +511,8 @@ class FreezeDetect(MetadataLogger):
 
     :param options: FFmpeg filter options (see below)
 
-    FFmpeg ``freezedetect`` filter options
-    --------------------------------------
+    FFmpeg :code:`freezedetect` filter options
+    ------------------------------------------
 
     ========  ========  ===============
     name      type      description
@@ -527,18 +522,18 @@ class FreezeDetect(MetadataLogger):
     ========  ========  ===============
     """
 
-    #: (static) target stream media type
     media_type: Literal["video"] = "video"
     #: (static) metadata names to be logged
     meta_names: tuple[Literal["freeze"]] = ("freeze",)
     #: (static) name of the FFmpeg filter to use
     filter_name: Literal["freezedetect"] = "freezedetect"
+    """(static) name of the FFmpeg filter to use"""
 
     class Frozen(NamedTuple):
         """output log namedtuple subclass"""
 
-        #: pairs of start and end timestamps of frozen frame intervals
-        interval: List[float | int | None, float | int | None]
+        interval: list[float | int | None, float | int | None]
+        """pairs of start and end timestamps of frozen frame intervals"""
 
     def __init__(self, **options):
         self.options = options
@@ -552,10 +547,10 @@ class FreezeDetect(MetadataLogger):
         :param key: secondary metadata key if found
         :param value: metadata value
 
-        This method is called by :py:func:`analyze.run` if a metadata line begins
-        with one of the class' ``meta_names`` entry. The `log` method shall store
+        This method is called by :py:func:`run()` if a metadata line begins
+        with one of the class' :code:`meta_names` entry. The :py:meth:`log()` method shall store
         the metadata info in a private storage property of the class so they can be
-        returned later by the `output` property.
+        returned later by the :code:`output` property.
 
         """
         if key == "freeze_start":
@@ -577,8 +572,8 @@ class BBox(MetadataLogger):
 
     :param options: FFmpeg filter options (see below)
 
-    FFmpeg ``bbox`` filter options
-    ------------------------------
+    FFmpeg :code:`bbox` filter options
+    ----------------------------------
 
     =======  ====  ===============
     name     type  description
@@ -588,12 +583,11 @@ class BBox(MetadataLogger):
     =======  ====  ===============
     """
 
-    #: (static) target stream media type
     media_type: Literal["video"] = "video"
     #: (static) metadata names to be logged
     meta_names: tuple[Literal["bbox"]] = ("bbox",)
-    #: (static) name of the FFmpeg filter to use
     filter_name: Literal["bbox"] = "bbox"
+    """(static) name of the FFmpeg filter to use"""
 
     class BBox(NamedTuple):
         """output log namedtuple subclass"""
@@ -616,10 +610,10 @@ class BBox(MetadataLogger):
         :param key: secondary metadata key if found
         :param value: metadata value
 
-        This method is called by :py:func:`analyze.run` if a metadata line begins
-        with one of the class' ``meta_names`` entry. The `log` method shall store
+        This method is called by :py:func:`run()` if a metadata line begins
+        with one of the class' :code:`meta_names` entry. The :py:meth:`log()` method shall store
         the metadata info in a private storage property of the class so they can be
-        returned later by the `output` property.
+        returned later by the :code:`output` property.
 
         """
         if key == "x1":
@@ -643,8 +637,8 @@ class BlurDetect(MetadataLogger):
 
     :param options: FFmpeg filter options (see below)
 
-    FFmpeg ``blurdetect`` filter options
-    ------------------------------------
+    FFmpeg :code:`blurdetect` filter options
+    ----------------------------------------
 
     ============  =====  ===============
     name          type   description
@@ -659,12 +653,12 @@ class BlurDetect(MetadataLogger):
     ============  =====  ===============
     """
 
-    #: (static) target stream media type
     media_type: Literal["video"] = "video"
     #: (static) metadata names to be logged
     meta_names: tuple[Literal["blur"]] = ("blur",)
     #: (static) name of the FFmpeg filter to use
     filter_name: Literal["blurdetect"] = "blurdetect"
+    """(static) name of the FFmpeg filter to use"""
 
     class Blur(NamedTuple):
         """output log namedtuple subclass"""
@@ -684,10 +678,10 @@ class BlurDetect(MetadataLogger):
         :param key: secondary metadata key if found
         :param value: metadata value
 
-        This method is called by :py:func:`analyze.run` if a metadata line begins
-        with one of the class' ``meta_names`` entry. The `log` method shall store
+        This method is called by :py:func:`run()` if a metadata line begins
+        with one of the class' :code:`meta_names` entry. The :py:meth:`log()` method shall store
         the metadata info in a private storage property of the class so they can be
-        returned later by the `output` property.
+        returned later by the :code:`output` property.
 
         """
         if name != "blur":
@@ -713,8 +707,8 @@ class PSNR(MetadataLogger):
     :param ref_stream_spec: stream specifier expression for the reference stream, defaults to '1:v'
     :param options: FFmpeg filter options (see below)
 
-    FFmpeg ``psnr`` filter options
-    ------------------------------
+    FFmpeg :code:`psnr` filter options
+    ----------------------------------
 
     =============  =====  ===============
     name           type   description
@@ -731,12 +725,13 @@ class PSNR(MetadataLogger):
     =============  =====  ===============
     """
 
-    #: (static) target stream media type
     media_type: Literal["video"] = "video"
     #: (static) metadata names to be logged
     meta_names: tuple[Literal["psnr"]] = ("psnr",)
     #: (static) name of the FFmpeg filter to use
     filter_name: Literal["psnr"] = "psnr"
+    """(static) name of the FFmpeg filter to use"""
+
     re_key = re.compile(r"([^.]+)(?:\.(.))?")
 
     class PSNR(NamedTuple):
@@ -769,10 +764,10 @@ class PSNR(MetadataLogger):
         :param key: secondary metadata key if found
         :param value: metadata value
 
-        This method is called by :py:func:`analyze.run` if a metadata line begins
-        with one of the class' ``meta_names`` entry. The `log` method shall store
+        This method is called by :py:func:`run()` if a metadata line begins
+        with one of the class' :code:`meta_names` entry. The :py:meth:`log()` method shall store
         the metadata info in a private storage property of the class so they can be
-        returned later by the `output` property.
+        returned later by the :code:`output` property.
 
         """
 
@@ -820,8 +815,8 @@ class SilenceDetect(MetadataLogger):
 
     :param options: FFmpeg filter options (see below)
 
-    FFmpeg ``silencedetect`` filter options
-    ---------------------------------------
+    FFmpeg :code:`silencedetect` filter options
+    -------------------------------------------
 
     ========  ========  ===============
     name      type      description
@@ -843,7 +838,7 @@ class SilenceDetect(MetadataLogger):
     filter_name: Literal["silencedetect"] = "silencedetect"
 
     class Silent(NamedTuple):
-        """output log namedtuple subclass for ``mono=False`` (default)"""
+        """output log namedtuple subclass for :code:`mono=False` (default)"""
 
         #: pairs of start and end timestamps of frozen frame intervals
         interval: List[float | int | None, float | int | None]
@@ -861,10 +856,10 @@ class SilenceDetect(MetadataLogger):
         :param ch: audio channel key
         :param value: metadata value
 
-        This method is called by :py:func:`analyze.run` if a metadata line begins
-        with one of the class' ``meta_names`` entry. The `log` method shall store
+        This method is called by :py:func:`run()` if a metadata line begins
+        with one of the class' :code:`meta_names` entry. The :py:meth:`log()` method shall store
         the metadata info in a private storage property of the class so they can be
-        returned later by the `output` property.
+        returned later by the :code:`output` property.
 
         """
 
@@ -888,11 +883,11 @@ class SilenceDetect(MetadataLogger):
     def output(self) -> Silent | NamedTuple:
         """log output
 
-        If the silentdetect filter is configured with ``mono=False`` (default), the returned log is
+        If the silentdetect filter is configured with :code:`mono=False` (default), the returned log is
         a :py:class:`SilenceDetect.Silent` object.
 
-        If ``mono=True``, the returned log is a dynamically formed namedtuple of the name **SilentPerCh**,
-        each of which field is named ``ch#`` (where ``#`` is an integer) and contains a list of the
+        If :code:`mono=True`, the returned log is a dynamically formed namedtuple of the name **SilentPerCh**,
+        each of which field is named :code:`ch#` (where :code:`#` is an integer) and contains a list of the
         silent intevals of the specified audio channel.
 
         """
@@ -910,8 +905,8 @@ class APhaseMeter(MetadataLogger):
 
     :param options: FFmpeg filter options (see below)
 
-    FFmpeg ``aphasemeter`` filter options
-    -------------------------------------
+    FFmpeg :code:`aphasemeter` filter options
+    -----------------------------------------
 
     =========  ========  ===============
     name       type      description
@@ -933,12 +928,17 @@ class APhaseMeter(MetadataLogger):
     class Phase(NamedTuple):
         """output log namedtuple subclass"""
 
-        time: List[float | int]  #: timestamps in seconds, frames, or pts
-        value: List[float]  #: detected phases
-        #: intervals in which stereo stream is in-phase
-        mono_interval: List[float | int | None, float | int | None]
-        #: intervals in which stereo stream is out-of-phase
-        out_phase_interval: List[float | int | None, float | int | None]
+        time: list[float | int]
+        """timestamps in seconds, frames, or pts"""
+
+        value: list[float]
+        """detected phases"""
+
+        mono_interval: list[float | int | None, float | int | None]
+        """intervals in which stereo stream is in-phase"""
+
+        out_phase_interval: list[float | int | None, float | int | None]
+        """intervals in which stereo stream is out-of-phase"""
 
     def __init__(self, **options):
         self.options = options
@@ -960,10 +960,10 @@ class APhaseMeter(MetadataLogger):
         :param key: secondary metadata key if found
         :param value: metadata value
 
-        This method is called by :py:func:`analyze.run` if a metadata line begins
-        with one of the class' ``meta_names`` entry. The `log` method shall store
+        This method is called by :py:func:`run()` if a metadata line begins
+        with one of the class' :code:`meta_names` entry. The :py:meth:`log()` method shall store
         the metadata info in a private storage property of the class so they can be
-        returned later by the `output` property.
+        returned later by the :code:`output` property.
 
         """
 
@@ -993,8 +993,8 @@ class AStats(MetadataLogger):
 
     :param options: FFmpeg filter options (see below)
 
-    FFmpeg ``astats`` filter options
-    --------------------------------
+    FFmpeg :code:`astats` filter options
+    ------------------------------------
 
     ==================  =====  ===============
     name                type   description
@@ -1009,8 +1009,8 @@ class AStats(MetadataLogger):
     Measurement parameters
     ----------------------
 
-    Following parameters can be used for ``measure_perchannel`` and ``measure_overall``. To specify
-    multiple parameters, combine them with ``+`` (plus) signs. E.g., "DC_offset+Min_level".
+    Following parameters can be used for :code:`measure_perchannel` and :code:`measure_overall`. To specify
+    multiple parameters, combine them with :code:`+` (plus) signs. E.g., "DC_offset+Min_level".
 
     - DC_offset
     - Min_level
@@ -1039,12 +1039,13 @@ class AStats(MetadataLogger):
     - Number_of_denormals
     """
 
-    #: (static) target stream media type
     media_type: Literal["audio"] = "audio"
     #: (static) metadata names to be logged
     meta_names: tuple[Literal["astats"]] = ("astats",)
     #: (static) name of the FFmpeg filter to use
     filter_name: Literal["astats"] = "astats"
+    """(static) name of the FFmpeg filter to use"""
+
     re_key = re.compile(r"(?:(\d+|Overall)\.)?([\s\S]+)")
 
     def __init__(self, **options):
@@ -1066,10 +1067,10 @@ class AStats(MetadataLogger):
         :param key: secondary metadata key if found
         :param value: metadata value
 
-        This method is called by :py:func:`analyze.run` if a metadata line begins
-        with one of the class' ``meta_names`` entry. The `log` method shall store
+        This method is called by :py:func:`run()` if a metadata line begins
+        with one of the class' :code:`meta_names` entry. The :py:meth:`log()` method shall store
         the metadata info in a private storage property of the class so they can be
-        returned later by the `output` property.
+        returned later by the :code:`output` property.
 
         lavfi.astats.1.Number of Infs=0.000000
         lavfi.astats.2.Number of denormals=0.000000
@@ -1117,10 +1118,10 @@ class AStats(MetadataLogger):
         """log output
 
         AStats' log output is a dynamically composed namedtuple. Every field
-        contains lists of statistics. Except for the :py:obj:`time` field, which is
-        a plain list, the fields are a :py:obj:`dict`, each of which item
-        keyed by the channel number in :py:obj:`int` (1, 2, ...) or literal
-        :py:obj:`"overall"` and contains a :py:obj:`list` of the statistics
+        contains lists of statistics. Except for the :code:`time` field, which is
+        a plain list, the fields are a :code:`dict`, each of which item
+        keyed by the channel number in :code:`int` (1, 2, ...) or literal
+        :code:`"overall"` and contains a :code:`list` of the statistics
         computed at each analysis window. The full list of possible fields
         for FFmpeg v5 and its individual stat datatype is shown below:
 
@@ -1168,8 +1169,8 @@ class ASpectralStats(MetadataLogger):
 
     :param options: FFmpeg filter options (see below)
 
-    FFmpeg ``aspectralstats`` filter options
-    ----------------------------------------
+    FFmpeg :code:`aspectralstats` filter options
+    --------------------------------------------
 
     ========  =======  ===============
     name      type     description
@@ -1179,10 +1180,10 @@ class ASpectralStats(MetadataLogger):
     overlap   float    set window overlap (from 0 to 1) (default 0.5)
     ========  =======  ===============
 
-    Supported ``win_func`` option values
-    ------------------------------------
+    Supported :code:`win_func` option values
+    ----------------------------------------
 
-    The ``win_func`` option can be set to any of the following window function by its name or
+    The :code:`win_func` option can be set to any of the following window function by its name or
     id:
 
     ========  ==  =====
@@ -1213,12 +1214,13 @@ class ASpectralStats(MetadataLogger):
 
     """
 
-    #: (static) target stream media type
     media_type: Literal["audio"] = "audio"
     #: (static) metadata names to be logged
     meta_names: tuple[Literal["aspectralstats"]] = ("aspectralstats",)
     #: (static) name of the FFmpeg filter to use
     filter_name: Literal["aspectralstats"] = "aspectralstats"
+    """(static) name of the FFmpeg filter to use"""
+
     re_key = re.compile(r"(?:(\d+)\.)?(.+)")
 
     def __init__(self, **options):
@@ -1235,10 +1237,10 @@ class ASpectralStats(MetadataLogger):
         :param key: secondary metadata key if found
         :param value: metadata value
 
-        This method is called by :py:func:`analyze.run` if a metadata line begins
-        with one of the class' ``meta_names`` entry. The `log` method shall store
+        This method is called by :py:func:`run()` if a metadata line begins
+        with one of the class' :code:`meta_names` entry. The :py:meth:`log()` method shall store
         the metadata info in a private storage property of the class so they can be
-        returned later by the `output` property.
+        returned later by the :code:`output` property.
 
         """
 
@@ -1273,10 +1275,10 @@ class ASpectralStats(MetadataLogger):
         """log output
 
         ASpectalStats' log output is a dynamically composed namedtuple. Each
-        statistic is stored in its own named field as a :py:obj:`dict` of
-        per-channel :py:obj:`list` of measurements. The :py:obj:`dict` is
-        keyed by the audio channel ids (positive :py:obj:`int`).
-        One exception is the :py:obj:`time` field, which is a plain :py:obj:`list`
+        statistic is stored in its own named field as a :code:`dict` of
+        per-channel :code:`list` of measurements. The :code:`dict` is
+        keyed by the audio channel ids (positive :code:`int`).
+        One exception is the :code:`time` field, which is a plain :code:`list`
         of the starting timestamps of analysis windows.
 
         Here is the full list of possible fields for FFmpeg v5:

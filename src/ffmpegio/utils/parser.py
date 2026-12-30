@@ -24,7 +24,6 @@ def parse_options(args):
     """parse command-line option arguments
 
     :param args: argument string or sequence of arguments
-    :type args: str or seq of str
     :return: parsed options. Flag options get None as their values.
     :rtype: dict
     """
@@ -53,9 +52,7 @@ def parse(cmdline):
     """parse ffmpeg command line arguments
 
     :param cmdline: full or partial ffmpeg command line string
-    :type cmdline: str or seq(str)
     :return: ffmpegio FFmpeg argument dict
-    :rtype: dict
     """
 
     from ..caps import options
@@ -125,19 +122,13 @@ def parse(cmdline):
 def compose(args, command="", shell_command=False):
     """compose ffmpeg subprocess arguments from argument dict values
 
-    :param global_options: global options, defaults to None
-    :type global_options: dict, optional
-    :param inputs: list of input files and their options, defaults to []
-    :type inputs: seq of seq(str, dict or None), optional
-    :param outputs: list of output files and thier options, defaults to []
-    :type outputs: seq of seq(str, dict or None), optional
-    :param command: ffmpeg command, defaults to ""
-    :type command: str, optional
-    :param shell_command: True to output shell command ready string, defaults to False
-    :type shell_command: bool, optional
-    :returns: list of arguments (possibly missing the leading 'ffmpeg' command if `command`
-              is not given) or shell command string if `shell_command` is True
-    :rtype: list of str or str
+    :param args: a dict containing the full FFmpeg arguments
+    :param command: ffmpeg command, defaults to not including the command
+    :param shell_command: True to run the formed command arguments through
+        :py:func:`shlex.join()`, defaults to False
+    :return: list of arguments (possibly missing the leading :code:`'ffmpeg'`
+        command if :code:`command` is not given) or shell command string if
+        :code:`shell_command=True`
 
     If global_options is None and only 1 output file given, FFmpeg global options
     may be specified as additional output options.

@@ -29,8 +29,7 @@ class Chain(abc.FilterGraphObject, UserList):
     Chain('...') to parse an FFmpeg filtergraph expression
 
     :param filter_specs: single-in-single-out filtergraph description without
-                         labels, defaults to None
-    :type filter_specs: str or seq(Filter), optional
+        labels, defaults to :code:`None`
     """
 
     class Error(FFmpegioError):
@@ -45,13 +44,13 @@ class Chain(abc.FilterGraphObject, UserList):
         :param filter_specs: filtergraph specification, defaults to create an
             empty graph. Acceptable formats include:
 
-            * ``str`` of a single-chain FFmpeg filtergraph expression without
-                any labels or the ``'[sws_flags=flags;]'`` clause.
-            * ``Chain`` object to copy-construct
-            * ``Filter`` object to create a single-filter chain
-            * ``Graph`` object with only one chain without any labels or
-                ``sws_flags``
-            * An iterable of ``Filter`` constructor arguments
+            * :code:`str` of a single-chain FFmpeg filtergraph expression without
+                any labels or the :code:`'[sws_flags=flags;]'` clause.
+            * :py:class:`Chain` object to copy-construct
+            * :py:class:`Filter` object to create a single-filter chain
+            * :py:class:`Graph` object with only one chain without any labels or
+                :code:`sws_flags`
+            * An iterable of :py:class:`Filter` constructor arguments
         """
 
         if isinstance(filter_specs, str):
@@ -141,6 +140,11 @@ class Chain(abc.FilterGraphObject, UserList):
         return 1
 
     def get_num_filters(self, chain: int | None = None) -> int:
+        """get the number of filters of the specfied chain
+
+        :param chain: id of the chain, defaults to :code:`None`  to get the total number
+                      of filters across all chains
+        """
 
         if chain:
             raise ValueError(f"{chain=} is invalid. Filter object only has 1 chain.")
@@ -159,6 +163,15 @@ class Chain(abc.FilterGraphObject, UserList):
     def normalize_pad_index(
         self, input: bool, index: PAD_INDEX
     ) -> tuple[int, int, int]:
+        """normalize pad index.
+
+        Returns three-element pad index with non-negative indices.
+
+        :param input: True to check the input pad index, False the output.
+        :param index: pad index to be normalized
+        :type index: PAD_INDEX
+        :return: normalized pad index
+        """
 
         if isinstance(index, int):
             index = (0, 0, index)
@@ -219,7 +232,6 @@ class Chain(abc.FilterGraphObject, UserList):
         raise Chain.Error("cannot assign operation outcome which is not a filterchain")
 
     def __iadd__(self, other):
-
         if len(other):
             fg = self + other if len(self) else Chain(other)
 
@@ -242,6 +254,10 @@ class Chain(abc.FilterGraphObject, UserList):
             return self
 
     def iter_chains(self) -> Generator[Chain]:
+        """iterate over chains of the filtergraphobject
+
+        :yields: chain object
+        """
 
         if len(self):
             yield self
@@ -261,7 +277,7 @@ class Chain(abc.FilterGraphObject, UserList):
         """Iterate over input pads of the filters on the filterchain
 
         :param filters: list of filters to iterate
-        :param iter_filter_pad: Filter class function to iterate on filter pads
+        :param iter_filter_pad: :py:class:`Filter` class function to iterate on filter pads
         :param filter_nochain: index of the filter, which pads are not chained
             (i.e., implicitly connected)
         :param pad: pad id
@@ -272,6 +288,7 @@ class Chain(abc.FilterGraphObject, UserList):
         :param include_connected: True to include pads connected to input
             streams, defaults to False
         :yield: filter pad index, filter object, and True if no connection
+        :ytype: tuple[PAD_INDEX, Filter, bool]
         """
 
         if len(self) == 0:
@@ -308,7 +325,7 @@ class Chain(abc.FilterGraphObject, UserList):
             fid = i_first + i
             no_chainables = (
                 (not include_connected and fid != filter_nochain)  # chained filter
-                or (exclude_chainable and fid == filter_nochain)  #
+                or (exclude_chainable and fid == filter_nochain)
             )
             try:
                 for pidx, filter_obj, other_pidx in iter_filter_pad(
@@ -589,7 +606,7 @@ class Chain(abc.FilterGraphObject, UserList):
     def _check_partial_pad_index(
         self, index: tuple[int | None, int | None, int | None], is_input: bool
     ) -> bool:
-        """True if defined values of the partial pad index are valid"""
+        """:code:`True` if defined values of the partial pad index are valid"""
 
         if index[0] is not None and index[0] > 0:
             return False
@@ -603,7 +620,7 @@ class Chain(abc.FilterGraphObject, UserList):
         )
 
     def _input_pad_is_chainable(self, index: tuple[int, int, int]) -> bool:
-        """True if specified input pad is chainable"""
+        """:code:`True` if specified input pad is chainable"""
         if index[0]:
             return False
         try:
@@ -614,7 +631,7 @@ class Chain(abc.FilterGraphObject, UserList):
             return filter._input_pad_is_chainable((0, 0, index[2]))
 
     def _output_pad_is_chainable(self, index: tuple[int, int, int]) -> bool:
-        """True if specified output pad is chainable"""
+        """:code:`True` if specified output pad is chainable"""
         if index[0]:
             return False
         try:

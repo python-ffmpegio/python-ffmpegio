@@ -1,10 +1,10 @@
 r"""FFmpeg subprocesses with accessible I/O streams
-This module mimics Python's `subprocess` library module and allows you to
+This module mimics Python's :py:mod:`subprocess` library module and allows you to
 spawn FFmpeg processes, connect to their input/output/error pipes, and obtain
 their return codes.
 
-To read/write a media file, `run_simple()` is the fast and simple solution. Use
-more complex `run()` if FFmpeg progress callback
+To read/write a media file, :py:func:`run_simple()` is the fast and simple solution. Use
+more complex :py:func:`run()` if FFmpeg progress callback
 
 Main API
 ========
@@ -72,15 +72,16 @@ def exec(
     """run ffmpeg command
 
     :param ffmpeg_args: FFmpeg argument options
+    :type ffmpeg_args: FFmpegArgs
     :param hide_banner: False to output ffmpeg banner in stderr, defaults to True
-    :param progress: progress monitor callback function, defaults to None
-    :param overwrite: True to overwrite if output url exists, defaults to None
+    :param progress: progress monitor callback function, defaults to :code:`None`
+    :param overwrite: True to overwrite if output url exists, defaults to :code:`None`
                       (auto-select)
     :param capture_log: True to capture log messages on stderr, False to suppress
-                        console log messages, defaults to None (show on console)
-    :param stdin: source file object, defaults to None
-    :param stdout: sink file object, defaults to None
-    :param stderr: file to log ffmpeg messages, defaults to None
+                        console log messages, defaults to :code:`None`  (show on console)
+    :param stdin: source file object, defaults to :code:`None`
+    :param stdout: sink file object, defaults to :code:`None`
+    :param stderr: file to log ffmpeg messages, defaults to :code:`None`
     :param sp_run: function to run FFmpeg as a subprocess, defaults to subprocess.run
     :param sp_kwargs: additional keyword arguments for sp_run, optional
     :return: depends on sp_run
@@ -240,23 +241,26 @@ class Popen(sp.Popen):
         """Execute FFmpeg in a new process.
 
         :param ffmpeg_args: FFmpeg arguments
+        :type ffmpeg_args: FFmpegArgs
         :param hide_banner: False to output ffmpeg banner in stderr, defaults to True
-        :param progress: progress callback function, defaults to None. This function
-                        takes two arguments and may return True to terminate execution::
+        :param progress: progress callback function, defaults to :code:`None` . This function
+            takes two arguments and may return True to terminate execution::
 
-                            progress(data:dict, done:bool) -> bool|None
-        :param overwrite: True to overwrite if output url exists, defaults to None
-                        (auto-select)
+                progress(data:dict, done:bool) -> bool|None
+
+        :type progress: ProgressCallable | None
+        :param overwrite: True to overwrite if output url exists, defaults to :code:`None`
+            (auto-select)
         :param capture_log: True to capture log messages on stderr, False to send
-                        logs to console, defaults to None (no show/capture)
-        :param stdin: source file object, defaults to None
-        :param stdout: sink file object, defaults to None
-        :param stderr: file to log ffmpeg messages, defaults to None
-        :param on_exit: function(s) to execute when FFmpeg process terminates, defaults to None
+            logs to console, defaults to :code:`None`  (no show/capture)
+        :param stdin: source file object, defaults to :code:`None`
+        :param stdout: sink file object, defaults to :code:`None`
+        :param stderr: file to log ffmpeg messages, defaults to :code:`None`
+        :param on_exit: function(s) to execute when FFmpeg process terminates, defaults to :code:`None`
         :param other_popen_args: other keyword arguments to :py:class:`subprocess.Popen`
 
         If :ref:`ffmpeg_args<adv_args>` calls for input or output to be piped (e.g., url="-") then :code:`Popen`
-        automatically sets `stdin=PIPE` or `stdout=PIPE`. Alternately, a file-stream object could be
+        automatically sets :code:`stdin=PIPE` or :code:`stdout=PIPE`. Alternately, a file-stream object could be
         specified in the argument for each of :code:`stdin`, :code:`stdout`, and :code:`stderr`
         to redirect pipes to existing file streams. If files aren't already open in Python,
         specify their urls in :ref:`ffmpeg_args<adv_args>` instead of using the pipes.
@@ -334,8 +338,7 @@ class Popen(sp.Popen):
     def wait(self, timeout=None):
         """Wait for FFmpeg process to terminate; returns self.returncode
 
-        :param timeout: optional timeout in seconds, defaults to None
-        :type timeout: float, optional
+        :param timeout: optional timeout in seconds, defaults to :code:`None`
 
         For FFmpeg to terminate autonomously, its stdin PIPE must be closed.
 
@@ -373,14 +376,12 @@ class Popen(sp.Popen):
         """Sends the signal signal to the FFmpeg process
 
         :param sig: signal id, default SIGINT (POSIX) / CTRL_C_EVENT (Windows)
-        :type sig: int, optional
         :param kill_monitor: True to kill the monitor thread, default False
-        :type kill_monitor: bool, optional
 
-        Without any argument, `send_signal()` will perform control-C to initiate
+        Without any argument, :py:func:`send_signal()` will perform control-C to initiate
         soft-terminate FFmpeg. FFmpeg may output additional frames before exits.
 
-        Note: Setting `kill_monitor=True` will block the caller thread until the
+        Note: Setting :code:`kill_monitor=True` will block the caller thread until the
         FFmpeg terminates.
 
         """
@@ -414,22 +415,24 @@ def run(
     """run FFmpeg subprocess with standard pipes with a single transaction
 
     :param ffmpeg_args: FFmpeg argument options
+    :type ffmpeg_args: FFmpegArgs
     :param hide_banner: False to output ffmpeg banner in stderr, defaults to True
-    :param progress: progress callback function, defaults to None. This function
-        takes two arguments:
+    :param progress: progress callback function, defaults to :code:`None` . This function
+        takes two arguments:: python
+
             progress(data:dict, done:bool) -> None
-    :param overwrite: True to overwrite if output url exists, defaults to None
+    :type progress: ProgressCallable | None
+    :param overwrite: True to overwrite if output url exists, defaults to :code:`None`
         (auto-select)
     :param capture_log: True to capture log messages on stderr, False to send
-        logs to console, defaults to None (no show/capture)
-    :param stdin: source file object, defaults to None
-    :param stdout: sink file object, defaults to None
-    :param stderr: file to log ffmpeg messages, defaults to None
+        logs to console, defaults to :code:`None`  (no show/capture)
+    :param stdin: source file object, defaults to :code:`None`
+    :param stdout: sink file object, defaults to :code:`None`
+    :param stderr: file to log ffmpeg messages, defaults to :code:`None`
     :param input: input data buffer must be given if FFmpeg is configured to receive
         data stream from Python. It must be bytes convertible to bytes.
-    :type input: bytes-convertible object, optional
     :param other_popen_kwargs: other keyword arguments of :py:class:`Popen`, defaults to {}
-    :rparam: completed process
+    :return: completed process
     """
 
     with ProgressMonitorThread(progress) as progmon:
@@ -471,18 +474,20 @@ def run_two_pass(
     """run FFmpeg subprocess with standard pipes with a single transaction twice for 2-pass encoding
 
     :param ffmpeg_args: FFmpeg argument options
+    :type ffmpeg_args: FFmpegArgs
     :param pass1_omits: per-file list of output arguments to ignore in pass 1. If not applicable to every
                         output file, use a nested dict with int keys to specify which output,
-                        defaults to None (remove 'c:a' or 'acodec').
+                        defaults to :code:`None`  (remove 'c:a' or 'acodec').
     :param pass1_extras: per-file list of additional output arguments to include in pass 1. If it does
                          not apply to every output files, use a nested dict with int keys to specify
-                         which output, defaults to None (add 'an' if `pass1_omits` also None)
+                         which output, defaults to :code:`None`  (add 'an' if :code:`pass1_omits` also None)
+    :type pass1_extras: FFmpegOptionDict | Sequence[FFmpegOptionDict] | dict[int, FFmpegOptionDict] | None
     :param hide_banner: False to output ffmpeg banner in stderr, defaults to True
-    :param overwrite: True to overwrite if output url exists, defaults to None
+    :param overwrite: True to overwrite if output url exists, defaults to :code:`None`
                       (auto-select)
-    :param stdin: source file object, defaults to None
+    :param stdin: source file object, defaults to :code:`None`
     :param other_popen_kwargs: other keyword arguments of :py:class:`Popen`, defaults to {}
-    :rparam: completed process
+    :return: completed process
     """
 
     # TODO allow multiple stream 2-pass encoding

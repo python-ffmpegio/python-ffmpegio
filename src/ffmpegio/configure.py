@@ -1,26 +1,27 @@
 """`configure` module
 
-This module is used by all batch and streaming functions of `ffmpegio` to
+This module is used by all batch and streaming functions of :py:mod:`ffmpegio` to
 process their input arguments and to generate FFmpeg arguments (`FFmpegArgs`)
-and lists of input and output information (`InputInfoDict` and `OutputInfoDict`).
+and lists of input and output information (:py:class:`InputInfoDict` and
+:py:class:`OutputInfoDict`).
 
 There are four primary functions for the four operation types supported by
-`ffmpegio`:
+:py:mod:`ffmpegio`:
 
-========================  ================================
-`init_media_read()`       encoded data to raw media data
-`init_media_write()`      raw media data to encoded data
-`init_media_filter()`     raw media data to raw media data
-`init_media_transcode()`  encoded data to encoded data
-========================  ================================
+=================================  ================================
+:py:func:`init_media_read()`       encoded data to raw media data
+:py:func:`init_media_write()`      raw media data to encoded data
+:py:func:`init_media_filter()`     raw media data to raw media data
+:py:func:`init_media_transcode()`  encoded data to encoded data
+=================================  ================================
 
 These functions call ffprobe to get raw media information best it could.
 
 The above functions do not initialize the pipes and IO threads.
 
-- `assign_input_pipes()`
-- `assign_output_pipes()`
-- `init_named_pipes()`
+- :py:func:`assign_input_pipes()`
+- :py:func:`assign_output_pipes()`
+- :py:func:`init_named_pipes()`
 
 """
 
@@ -97,13 +98,13 @@ FFmpegInputOptionTuple = tuple[FFmpegInputUrlComposite, FFmpegOptionDict]
 
 Supported input url objects:
 
-- `str`
-- `os.Path`
-- `urllib.UrlParseResult`
-- `FFConcat`
-- `FilterGraphObject`
-- `IO` 
-- `Buffer`
+- :py:class:`str`
+- :py:class:`os.Path`
+- :py:class:`urllib.UrlParseResult`
+- :py:class:`FFConcat`
+- :py:class:`FilterGraphObject`
+- :py:class:`IO` 
+- :py:class:`Buffer`
 """
 
 FFmpegOutputOptionTuple = tuple[FFmpegOutputUrlComposite, FFmpegOptionDict]
@@ -111,9 +112,9 @@ FFmpegOutputOptionTuple = tuple[FFmpegOutputUrlComposite, FFmpegOptionDict]
 
 Supported output url objects:
 
-- `str`
-- `IO`
-- `Buffer`
+- :py:class:`str`
+- :py:class:`IO`
+- :py:class:`Buffer`
 """
 
 FFmpegNoPipeInputOptionTuple = tuple[FFmpegInputUrlNoPipe, FFmpegOptionDict]
@@ -121,9 +122,9 @@ FFmpegNoPipeInputOptionTuple = tuple[FFmpegInputUrlNoPipe, FFmpegOptionDict]
 
 Supported input url objects:
 
-- `str`
-- `FFConcat`
-- `FilterGraphObject`
+- :py:class:`str`
+- :py:class:`FFConcat`
+- :py:class:`FilterGraphObject`
 """
 
 FFmpegNoPipeOutputOptionTuple = tuple[FFmpegOutputUrlNoPipe, FFmpegOptionDict]
@@ -134,8 +135,7 @@ FFmpegNoPipeOutputOptionTuple = tuple[FFmpegOutputUrlNoPipe, FFmpegOptionDict]
 raw_formats = ("rawvideo", *(formats for _, formats in utils.audio_codecs.values()))
 
 
-
-InitMediaOutputsCallable = Callable[
+InitMediaOutputsCallable: TypeAlias = Callable[
     [
         FFmpegArgs,
         list[RawInputInfoDict | EncodedInputInfoDict],
@@ -248,16 +248,16 @@ def init_media_read(
     :param urls: URLs of the media files to read.
     :param output_streams: output stream mappings and optional per-stream options:
 
-        - ``None`` to map all filtergraph outputs
+        - :code:`None` to map all filtergraph outputs
         - (str) output map option string
-        - (dict) output ffmpeg options with the required ``'map'`` option
+        - (dict) output ffmpeg options with the required :code:`'map'` option
         - (Sequence) a sequence of output map option string or ffmpeg option
-          dict with a ``'map'`` key.
+          dict with a :code:`'map'` key.
 
     :param options: FFmpeg options, append '_in[input_url_id]' for input option names for specific
                     input url or '_in' to be applied to all inputs. The url-specific option gets the
-                    preference (see :doc:`options` for custom options)
-    :param extra_outputs: list of additional output destinations, defaults to None.
+                    preference (see :ref:`options` for custom options)
+    :param extra_outputs: list of additional output destinations, defaults to :code:`None` .
                           Each source may be url string or a pair of a url string
                           and an option dict.
     :param squeeze: True to remove length-1 dimensions from the output shape
@@ -266,9 +266,9 @@ def init_media_read(
     :return output_info: output stream information, None if outputs not initialized
 
     Note: Only pass in multiple urls to implement complex filtergraph. It's significantly faster to run
-          `ffmpegio.video.read()` for each url.
+          :py:func:`ffmpegio.video.read()` for each url.
 
-    Specify the streams to return by `map` output option:
+    Specify the streams to return by :code:`map` output option:
 
         map = ['0:v:0','1:a:3'] # pick 1st file's 1st video stream and 2nd file's 4th audio stream
 
@@ -279,7 +279,9 @@ def init_media_read(
     options = {} if options is None else {**options}
 
     if "n" in options:
-        raise ValueError("Cannot have an `n` option set to output to named pipes.")
+        raise ValueError(
+            "Cannot have an `n` option set to output to named pipes."
+        )
 
     # separate the options
     inopts_default = utils.pop_extra_options(options, "_in")
@@ -333,18 +335,18 @@ def init_media_write(
 
     :param output_url: output url
     :param input_options: list of input option dicts. Each must include either
-                          ``'ar'`` (audio) or ``'r'`` (video) to specify the
+                          :code:`'ar'` (audio) or :code:`'r'` (video) to specify the
                           media type and rate.
-    :param extra_inputs: list of additional input sources, defaults to None. Each source may be url
+    :param extra_inputs: list of additional input sources, defaults to :code:`None` . Each source may be url
                          string or a pair of a url string and an option dict.
-    :param options: FFmpeg options, append '_in' for input option names (see :doc:`options`). Input options
-                      will be applied to all input streams unless the option has been already defined in `stream_data`
-    :param input_data: list of input data to be written in a batch-mode (or ``None``
+    :param options: FFmpeg options, append '_in' for input option names (see :ref:`options`). Input options
+                      will be applied to all input streams unless the option has been already defined in :code:`stream_data`
+    :param input_data: list of input data to be written in a batch-mode (or :code:`None`
                        if streaming), defaults to no data.
     :param input_dtypes: list of numpy-style data type strings of input samples or frames
-                   of input media streams, defaults to `None` (auto-detect).
+                   of input media streams, defaults to :code:`None` (auto-detect).
     :param input_shapes: list of shapes of input samples or frames of input media streams,
-                   defaults to `None` (auto-detect).
+                   defaults to :code:`None` (auto-detect).
     :return ffmpeg_args: FFmpeg argument dict (partial)
     :return input_info: input stream information
     :return input_ready: Element is True if corresponding input is ready (known dtype and shape)
@@ -354,11 +356,11 @@ def init_media_write(
     TIPS
     ----
 
-    * All the input streams will be added to the output file by default, unless `map` option is specified
-    * If the input streams are of different durations, use `shortest=ffmpegio.FLAG` option to trim all streams to the shortest.
+    * All the input streams will be added to the output file by default, unless :code:`map` option is specified
+    * If the input streams are of different durations, use :code:`shortest=ffmpegio.FLAG` option to trim all streams to the shortest.
     * Using merge_audio_streams:
-      - adds a `filter_complex` global option
-      - merged input streams are removed from the `map` option and replaced by the merged stream
+      - adds a :code:`filter_complex` global option
+      - merged input streams are removed from the :code:`map` option and replaced by the merged stream
 
     """
 
@@ -417,30 +419,30 @@ def init_media_filter(
     """Prepare FFmpeg arguments for media read
 
     :param input_options: list of input option dicts. Each must include either
-                          ``'ar'`` (audio) or ``'r'`` (video) to specify the
+                          :code:`'ar'` (audio) or :code:`'r'` (video) to specify the
                           media type and rate.
-    :param extra_inputs: list of additional input sources, defaults to None. Each source may be url
+    :param extra_inputs: list of additional input sources, defaults to :code:`None` . Each source may be url
                          string or a pair of a url string and an option dict.
     :param output_streams: output stream mappings and optional per-stream options:
 
-        - ``None`` to map all filtergraph outputs
+        - :code:`None` to map all filtergraph outputs
         - (str) output map option string
-        - (dict) output ffmpeg options with the required ``'map'`` option
+        - (dict) output ffmpeg options with the required :code:`'map'` option
         - (Sequence) a sequence of output map option string or ffmpeg option
-          dict with a ``'map'`` key.
+          dict with a :code:`'map'` key.
 
-    :param extra_outputs: list of additional output destinations, defaults to None.
+    :param extra_outputs: list of additional output destinations, defaults to :code:`None` .
                           Each source may be url string or a pair of a url string
                           and an option dict.
-    :param options: FFmpeg options, append '_in' for input option names (see :doc:`options`). Input options
-                    will be applied to all input streams unless the option has been already defined in `stream_data`
+    :param options: FFmpeg options, append '_in' for input option names (see :ref:`options`). Input options
+                    will be applied to all input streams unless the option has been already defined in :code:`stream_data`
     :param squeeze: True to squeeze output data blob shape
-    :param input_data: list of input data to be written in a batch-mode (or ``None``
+    :param input_data: list of input data to be written in a batch-mode (or :code:`None`
                        if streaming), defaults to no data.
     :param input_dtypes: list of numpy-style data type strings of input samples or frames
-                         of input media streams, use `None` to auto-detect.
+                         of input media streams, use :code:`None` to auto-detect.
     :param input_shapes: list of shapes of input samples or frames of input media streams,
-                         use `None` to auto-detect.
+                         use :code:`None` to auto-detect.
     :return ffmpeg_args: FFmpeg argument dict (partial)
     :return input_info: input stream information
     :return output_info: output stream information, None if outputs not initialized
@@ -500,8 +502,8 @@ def init_media_transcode(
 
     :param inputs: FFmpeg input options of piped inputs
     :param outputs: FFmpeg output options of piped outputs
-    :param options: FFmpeg options, append '_in' for input option names (see :doc:`options`). Input options
-                    will be applied to all input streams unless the option has been already defined in `stream_data`
+    :param options: FFmpeg options, append '_in' for input option names (see :ref:`options`). Input options
+                    will be applied to all input streams unless the option has been already defined in :code:`stream_data`
     :return ffmpeg_args: FFmpeg argument dict
     :return input_info: list of input stream information
     :return output_info: list of output stream information
@@ -557,7 +559,7 @@ def add_url(
     :param args: ffmpeg arg dict (modified in place)
     :param type: input or output (may use None to update later)
     :param url: url of the new entry
-    :param opts: FFmpeg options associated with the url, defaults to None
+    :param opts: FFmpeg options associated with the url, defaults to :code:`None`
     :param update: True to update existing input of the same url, default to False
     :return: file index and its entry
     """
@@ -613,7 +615,7 @@ def find_filtergraph_option(
     ]
     | None
 ):
-    """True if FFmpeg arguments specify a filter graph
+    """:code:`True` if FFmpeg arguments specify a filter graph
 
     :param args: FFmpeg argument dict
     :param stream: output stream index, by default -1 to check global complex filtergraphs
@@ -638,27 +640,27 @@ def gather_video_read_opts(
     """Gathering raw video read output options
 
     :param options: option dict for this output. To run input/fg analysis, it
-                    must contain a `'map'` item.
+                    must contain a :code:`'map'` item.
     :param skip_rate: True to skip requiring the frame rate information, defaults
                       to False
-    :param args: FFmpeg argument dict populated `inputs` and `global_options`
+    :param args: FFmpeg argument dict populated :code:`inputs` and :code:`global_options`
                  items or None to skip input & filtergraph analysis, defaults to
                  None to skip the analysis
-    :param input_info: list of input information, only required if `args` is given
+    :param input_info: list of input information, only required if :code:`args` is given
     :param fg_info: filtergraph output info if available.
     :return raw_info: tuple of (dtype, shape, r) where shape is a video shape
                       tuple (height, width, nb_components)
-    :return additional_options: additional output options or None if `raw_info`
+    :return additional_options: additional output options or None if :code:`raw_info`
                                 is not complete
 
-    The output `pix_fmt` must be a raw-data compatible format (i.e., grayscales
+    The output :code:`pix_fmt` must be a raw-data compatible format (i.e., grayscales
     and RGBs, and byte-aligned alternate formats).
 
-    If `args is None`, `options` must contain items with `s`, `pix_fmt`, and `r`
-    (the latter only if `skip_rate=False`) to be successful.
+    If :code:`args is None`, :code:`options` must contain items with :code:`s`, :code:`pix_fmt`, and :code:`r`
+    (the latter only if :code:`skip_rate=False`) to be successful.
 
-    If `args` is provided, `options['map']` must be present. Also, if `options['map']`
-    is a link label, `fg_info` must be provided to be successful.
+    If :code:`args` is provided, :code:`options['map']` must be present. Also, if :code:`options['map']`
+    is a link label, :code:`fg_info` must be provided to be successful.
 
     The input/fg analysis code path may raise an exception if necessary information
     is not provided.
@@ -779,28 +781,28 @@ def gather_audio_read_opts(
     """Gathering raw video read output options
 
     :param options: option dict for this output. To run input/fg analysis, it
-                    must contain a `'map'` item.
+                    must contain a :code:`'map'` item.
     :param skip_rate: True to skip requiring the frame rate information, defaults
                       to False
-    :param args: FFmpeg argument dict populated `inputs` and `global_options`
+    :param args: FFmpeg argument dict populated :code:`inputs` and :code:`global_options`
                  items or None to skip input & filtergraph analysis, defaults to
                  None to skip the analysis
-    :param input_info: list of input information, only required if `args` is given
+    :param input_info: list of input information, only required if :code:`args` is given
     :param get_fg_info: function to retrieve filtergraph output info if available.
     :param default_sample_fmt: if the input sample format is incompatible,
                                force this format, defaults to 'dbl'
     :return raw_info: audio shape tuple (nb_channels,)
-    :return additional_options: additional output options or None if `raw_info`
+    :return additional_options: additional output options or None if :code:`raw_info`
                                 is not complete
 
-    The output `sample_fmt` must be a raw-data compatible format (i.e., grayscales
+    The output :code:`sample_fmt` must be a raw-data compatible format (i.e., grayscales
     and RGBs, and byte-aligned alternate formats).
 
-    If `args is None`, `options` must contain items with `ac`, `sample_fmt`, and `ar`
-    (the latter only if `skip_rate=False`) to be successful.
+    If :code:`args is None`, :code:`options` must contain items with :code:`ac`, :code:`sample_fmt`, and :code:`ar`
+    (the latter only if :code:`skip_rate=False`) to be successful.
 
-    If `args` is provided, `options['map']` must be present. Also, if `options['map']`
-    is a link label, `fg_info` must be provided to be successful.
+    If :code:`args` is provided, :code:`options['map']` must be present. Also, if :code:`options['map']`
+    is a link label, :code:`fg_info` must be provided to be successful.
 
     The input/fg analysis code path may raise an exception if necessary information
     is not provided.
@@ -934,7 +936,7 @@ def config_input_fg(
         raise FFmpegioError(f"{f.name} filter is not a source filter")
 
     # get the full list of filter options
-    opts = set()  #
+    opts = set()
     for o in info.options:
         if not dopt and o.name == "duration":
             dopt = (o.name, o.aliases, o.default)
@@ -1211,6 +1213,7 @@ def map_outputs(
                             "input_stream_id": j,
                         }
                     )
+
         elif filter_complex:  # auto-map all output linklabels
             # no streams are defined, auto-map all input streams to be output
 
@@ -1255,20 +1258,20 @@ def map_outputs(
                 pass
             else:
                 raise FFmpegioError(
-                    "Every output urls must have at least one filtergraph output with the map option"
+                    "Only one output url may not have a map option when a complex filter is used."
                 )
 
             mopt = [link for link in iter_linklabels(None)]
             if not len(mopt):
                 FFmpegioError(
-                    "No filtergraph linklabel is available to be assigned to %s.",
-                    url_outputs[0],
+                    f"No filtergraph linklabel is available to be assigned to {url_outputs[0]}."
                 )
 
             (url, opts) = url_outputs[i]
             url_outputs[i] = (url, {**opts, "map": mopt})
         else:
             # all url outputs without map option get all streams
+            # if map option is not specified
 
             map_opt = [
                 f"{i}:{j}"
@@ -1312,7 +1315,7 @@ def process_url_inputs(
 ) -> list[EncodedInputInfoDict]:
     """analyze and process heterogeneous (encoded) input url argument
 
-    :param args: FFmpeg argument dict, `args['inputs']` receives all the new inputs.
+    :param args: FFmpeg argument dict, :code:`args['inputs']` receives all the new inputs.
                  If input is a buffer, a fileobj, or an FFconcat, the first element
                  of the FFmpeg inputs entry is set to 'None', to be replaced by
                  a pipe expression.
@@ -1408,13 +1411,13 @@ def process_raw_outputs(
     """analyze and process piped raw outputs
 
     :param args: FFmpeg argument dict, A new item in`args['outputs']` is
-                 appended for each piped output. Output URLs are left `None`.
-    :param input_info: list of input information (same length as `args['inputs'])
+                 appended for each piped output. Output URLs are left :code:`None`.
+    :param input_info: list of input information (same length as :code:`args['inputs'])
     :param streams: output stream mappings:
 
-          - `None` to include all input streams OR all filtergraph outputs
+          - :code:`None` to include all input streams OR all filtergraph outputs
           - a sequence of either a map option or an output ffmpeg option
-            dict with `'map'` item
+            dict with :code:`'map'` item
 
     :param options: default output options
     :param squeeze: True to remove shape dimensions with length 1
@@ -1635,11 +1638,11 @@ def process_url_outputs(
     """analyze and process url outputs
 
     :param args: FFmpeg argument dict, A new item in`args['outputs']` is
-                 appended for each piped output. Output URLs are left `None`.
-    :param input_info: list of input information (same length as `args['inputs'])
+                 appended for each piped output. Output URLs are left :code:`None`.
+    :param input_info: list of input information (same length as :code:`args['inputs'])
     :param urls: output file names and optionally with file-specific options
-    :param options: default output options. If `"map"` option is given, it is appended
-                    to the per-file `"map"` option in `streams` argument
+    :param options: default output options. If :code:`"map"` option is given, it is appended
+                    to the per-file :code:`"map"` option in :code:`streams` argument
     :param skip_automapping: True to skip automapping, uses the default mapping,
                              defaults to False
     :param no_pipe: True to raise exception if output is piped without data buffer,
@@ -1654,7 +1657,6 @@ def process_url_outputs(
         raise FFmpegioError("At least one URL must be given.")
 
     # create outputs list of tuples
-
     outputs = []
     for i, url in enumerate(urls):  # add outputs
         # get the option dict
@@ -1729,11 +1731,11 @@ def assign_output_pipes(
     """initialize pipes for write operations with FFmpeg
 
     :param args: FFmpeg option arguments (modified)
-    :param output_info: FFmpeg output information, its length matches that of `args['outputs']` (modified)
+    :param output_info: FFmpeg output information, its length matches that of :code:`args['outputs']` (modified)
     :param use_std_pipes: True to assign the first piped output to stdout
     :param sp_kwargs: the subprocess.Popen keyword arguments for stdout pipe
     :returns pipe_info: output named pipes and their writer threads keyed by output_info index
-    :returns sp_kwargs: subprocess keywords with `stdout` if `use_std_pipes=True`
+    :returns sp_kwargs: subprocess keywords with :code:`stdout` if :code:`use_std_pipes=True`
                         and there is at least one piped output
     """
 
@@ -1788,11 +1790,11 @@ def assign_input_pipes(
     """initialize named pipes for write operations with FFmpeg
 
     :param args: FFmpeg option arguments (modified)
-    :param input_info: FFmpeg input information, its length matches that of `args['inputs']` (modified)
+    :param input_info: FFmpeg input information, its length matches that of :code:`args['inputs']` (modified)
     :param use_std_pipes: True to assign the first piped output to stdout
     :param set_sp_kwargs_input: True to assign 'input' instead of 'stdin' for sp_kwargs
     :returns pipe_info: input pipe information keyed by the indices of the
-                        `input_info` entries with named pipe
+                        :code:`input_info` entries with named pipe
     :returns sp_kwargs: Specify the subprocess.Popen keyword arguments for stdin related arguments
 
     """
@@ -1851,16 +1853,16 @@ def init_named_pipes(
     """initialize named pipes for read & write operations with FFmpeg
 
     :param args: FFmpeg option arguments (modified)
-    :param input_info: FFmpeg input information, its length matches that of `args['inputs']`
-    :param output_info: FFmpeg output information, its length matches that of `args['outputs']` (modified)
+    :param input_info: FFmpeg input information, its length matches that of :code:`args['inputs']`
+    :param output_info: FFmpeg output information, its length matches that of :code:`args['outputs']` (modified)
     :param ref_stream: index of reference raw media output stream, defaults to 0
                        if raw media stream is present or -1 if only encoded
     :param ref_blocksize: block size of the reference stream, defaults to 1 if video
                           and 1024 for audio
-    :param encoded_blocksize: encoded data output block size in bytes, defaults to None (2**20 bytes)
+    :param encoded_blocksize: encoded data output block size in bytes, defaults to :code:`None`  (2**20 bytes)
     :param queuesize: the depth of named pipe queues, defaults to 16. For
                       unlimited queue size, specify zero (0).
-    :param timeout: Default queue read timeout in seconds, defaults to `None` to
+    :param timeout: Default queue read timeout in seconds, defaults to :code:`None` to
                     wait indefinitely. Note this timeout does not apply to
                     stdout pipe operation.
     :param stack: ExitStack context manager object to handle __exit__() of NOpen and Thread objects
@@ -1870,7 +1872,7 @@ def init_named_pipes(
 
     - The named pipe paths are assigned to the URLs of FFmpeg outputs (`args['outputs'][][0]`)
     - The reader threads for FFmpeg outputs that are written to buffers (i.e.,
-      `output_info[]['dst_type']=='buffer'`) are saved as `output_info[]['reader']`
+      :code:`output_info[]['dst_type']=='buffer'`) are saved as :code:`output_info[]['reader']`
       so the reader object can be used to retrieve the data.
 
 
@@ -2017,7 +2019,7 @@ def init_std_pipes(
 
     :param input_pipes: _description_
     :param output_pipes: _description_
-    :param output_info: FFmpeg output information, its length matches that of `args['outputs']`
+    :param output_info: FFmpeg output information, its length matches that of :code:`args['outputs']`
     :param proc: _description_
     """
     stdin = next((st for st, p in input_pipes.items() if p["pipe"] == "stdin"), None)

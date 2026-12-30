@@ -1,4 +1,4 @@
-"""utility functions for the main modules"""
+"""utility functions for the main modules (undocumented, subject to change)"""
 
 from __future__ import annotations
 
@@ -45,8 +45,10 @@ logger = logging.getLogger("ffmpegio")
 
 
 FFmpegInputUrlComposite = FFmpegUrlType | FFConcat | FilterGraphObject | IO | Buffer
+"""all non-piped input types supported by ffmpegio"""
 """all input types supported by ffmpegio"""
 FFmpegOutputUrlComposite = FFmpegUrlType | IO
+"""all non-piped output types supported by ffmpegio"""
 """all output types supported by ffmpegio"""
 
 FFmpegInputUrlNoPipe = FFmpegUrlType | FFConcat | FilterGraphObject
@@ -153,12 +155,12 @@ def get_pixel_format(fmt: str) -> tuple[DTypeString, int]:
     """get data format and number of components associated with video pixel format
 
     :param fmt: ffmpeg pix_fmt
-    :return dtype: data type string compatible with `pix_fmt`
-    :return nb_components: the number of components of `pix_fmt`
+    :return dtype: data type string compatible with :code:`pix_fmt`
+    :return nb_components: the number of components of :code:`pix_fmt`
 
-    If `fmt` is not rgb or grayscale, the format must have byte-aligned pixel depth.
-    Also, such `fmt`'s are assumed to have integer pixel values. As a result,
-    floating-point pixel format may lead to an incorrect `dtype` return value, and
+    If :code:`fmt` is not rgb or grayscale, the format must have byte-aligned pixel depth.
+    Also, such :code:`fmt`'s are assumed to have integer pixel values. As a result,
+    floating-point pixel format may lead to an incorrect :code:`dtype` return value, and
     requires a post-read type casting.
 
     """
@@ -213,7 +215,8 @@ def guess_video_format(
     :return s: frame size
     :return pix_fmt: frame pixel format
 
-    ```
+    .. code-block: python
+
         X = np.ones((100,480,640,3),'|u1')
         size, pix_fmt = guess_video_format(X)
         # => size=(640,480), pix_fmt='rgb24'
@@ -300,7 +303,8 @@ def guess_audio_format(shape: ShapeTuple, dtype: DTypeString) -> tuple[int, str]
     :param dtype: sample data type
     :return: tuple of # of channels and sample_fmt
 
-    ```
+    .. code-python: python
+
         X = np.ones((1000,2),np.int16)
         sample_fmt, ac = guess_audio_format(X.shape, X.dtype)
         # => sample_fmt='s16', ac=2
@@ -404,7 +408,7 @@ def pop_extra_options(options: dict[str, Any], suffix: str) -> dict[str, Any]:
 def pop_extra_options_multi(
     options: dict[str, Any], suffix: str
 ) -> tuple[str, dict[int, dict[str, Any]]]:
-    """pop regex matching keys from options dict and
+    r"""pop regex matching keys from options dict and
 
     :param options: source option dict (content will be modified)
     :param suffix: matching suffix regex expression with one group, capturing the (int) id
@@ -450,7 +454,7 @@ def array_to_audio_options(
     data: RawDataBlob | None,
 ) -> tuple[FFmpegOptionDict, tuple[ShapeTuple, DTypeString]]:
     """create an input option dict for the given raw audio data blob
-    :param data: input audio data, accessed by `audio_info` plugin hook, defaults to None (manual config)
+    :param data: input audio data, accessed by :py:func:`audio_info` plugin hook, defaults to :code:`None`  (manual config)
     :returns: dict of audio options
     """
 
@@ -467,7 +471,7 @@ def array_to_video_options(
 ) -> tuple[FFmpegOptionDict, tuple[ShapeTuple, DTypeString]]:
     """create an input option dict for the given raw video data blob
 
-    :param data: input video frame data, accessed with `video_info` plugin hook, defaults to None (manual config)
+    :param data: input video frame data, accessed with :py:func:`video_info` plugin hook, defaults to :code:`None`  (manual config)
     :return : option dict
     """
 
@@ -535,7 +539,7 @@ def analyze_input_file(
     :param input_url: url or None if piped or fileobj
     :param input_opts: input options
     :param input_info: input infomration
-    :param stream: stream specifier, defaults to None to return all streams
+    :param stream: stream specifier, defaults to :code:`None`  to return all streams
     :return values of the requested fields of the stream
     """
 
@@ -639,7 +643,7 @@ def analyze_audio_stream(
 
     :param args: FFmpeg arguments. The option dict in args['outputs'][ofile][1] may be modified.
     :param ofile: output file index, defaults to 0
-    :param input_info: list of input information, defaults to None
+    :param input_info: list of input information, defaults to :code:`None`
     :return ar: sampling rate
     :return sample_fmt: input sample format
     :return ac: number of channels
@@ -822,7 +826,7 @@ def analyze_output_video_filter(
     :param r_in: input frame rate
     :param pix_fmt_in: input pixel format
     :param s_in: input frame shape (width, height)
-    :param s: -s output option, defaults to None (not given)
+    :param s: :code:`-s` output option, defaults to :code:`None`  (not given)
     :return r: output frame rate
     :return pix_fmt: output pixel format
     :return s: output frame shape (width, height)
@@ -1063,8 +1067,8 @@ def raw_input_options(
 
     :param input_stream_types: list/string of 'a' or 'v', specifying the media types
     :param input_stream_args: list of a tuple pair of rate & data or data & options
-                              If option dict specified, it must include `'ar'`
-                              (audio) or `'r'` (video) to specify the stream rate.
+        If option dict specified, it must include :code:`'ar'`
+        (audio) or :code:`'r'` (video) to specify the stream rate.
     :return options: list of input options dict
     :return data: list of input data
     """

@@ -81,7 +81,7 @@ def __(
 
 @cache
 def _parse_options() -> dict[str, dict[str, str]]:
-    """parse output of `ffmpeg -help long`"""
+    """parse output of :code:`ffmpeg -help long`"""
 
     lines = ffmpeg(["-help", "long"]).split("\n")
     ginds = [
@@ -141,11 +141,16 @@ def options(
 ) -> dict[str, str]:
     """get FFmpeg command options
 
-    :param type: specify option type to return, defaults to None
+    :param type: specify option type to return, defaults to :code:`None`
     :param name_only: True to only return option names, defaults to False
     :param return_desc: True to also return option description, defaults to False
-    :return: dict of types of options
+    :return: option mapping depending on input arguments
+
+    The FFmpeg options are retrieved by running :code:`ffmpeg -help long`. Its output
+    is parsed then picked as specified by the arguments.
     """
+
+    # parse all the options once (cached)
     opts = _parse_options()
 
     if type == "per-file":
@@ -220,10 +225,10 @@ def _parse_filters() -> dict[str, FilterSummary]:
 def filters(
     io_type: Literal["audio", "video", "dynamic"] | None = None,
 ) -> dict[str, FilterSummary]:
-    """get FFmpeg filters
+    """get filters
 
-    :param io_type: specify input or output stream type, defaults to None
-    :return: dict of the summaries of the filters
+    :param io_type: specify input or output stream type, defaults to :code:`None`
+    :return: dict of the summaries of the filters keyed by filter names
 
     Each key of the returned dict is a name of a filter and its value is a
     FilterSummary namedtuple with the following items:
@@ -254,28 +259,13 @@ def filters(
 
 @cache
 def _parse_codecs() -> dict:
-    """get FFmpeg codecs
+    """get codecs
 
-    :param type: Specify to list only decoder or encoder, defaults to None
-    :param stream_type: Specify to stream type, defaults to None
-    :return: summary of FFmpeg codecs
+    :param type: Specify to list only decoder or encoder, defaults to :code:`None`
+    :param stream_type: Specify to stream type, defaults to :code:`None`
+    :return: summary of codecs
 
-    Each key of the returned dict is a name of a codec and its value is a dict
-    with the following items:
-
-    ================  =========  ===============================================
-    Key               type       description
-    ================  =========  ===============================================
-    type              str        Stream type: 'audio'|'video'|'subtitle'
-    description       str        Short description of the codec
-    can_decode        bool       True if FFmpeg can decode
-    decoders          list(str)  List of compatible decoders
-    can_encode        bool       True if FFmpeg can encode
-    encoders          list(str)  List of compatible encoders
-    intra_frame_only  bool       True if codec only uses intra-frame coding
-    is_lossy          bool       True if codec can do lossy compression
-    is_lossless       bool       True if codec can do lossless compression
-    ================  =========  ===============================================
+    Each key of the returned dict is a name of a codec and its value is
     """
     stdout = _("codecs")
 
@@ -321,28 +311,11 @@ def codecs(
     codec_type: Literal["decoder", "encoder"] | None = None,
     stream_type: Literal["audio", "video", "subtitle"] | None = None,
 ) -> dict:
-    """get FFmpeg codecs
+    """get summary information of codecs
 
-    :param codec_type: Specify to list only decoder or encoder, defaults to None
-    :param stream_type: Specify to stream type, defaults to None
-    :return: summary of FFmpeg codecs
-
-    Each key of the returned dict is a name of a codec and its value is a dict
-    with the following items:
-
-    ================  =========  ===============================================
-    Key               type       description
-    ================  =========  ===============================================
-    type              str        Stream type: 'audio'|'video'|'subtitle'
-    description       str        Short description of the codec
-    can_decode        bool       True if FFmpeg can decode
-    decoders          list(str)  List of compatible decoders
-    can_encode        bool       True if FFmpeg can encode
-    encoders          list(str)  List of compatible encoders
-    intra_frame_only  bool       True if codec only uses intra-frame coding
-    is_lossy          bool       True if codec can do lossy compression
-    is_lossless       bool       True if codec can do lossless compression
-    ================  =========  ===============================================
+    :param codec_type: Specify to list only decoder or encoder, defaults to :code:`None`
+    :param stream_type: Specify to stream type, defaults to :code:`None`
+    :return: summary of codecs, keyed by codec name
     """
     data = _parse_codecs()
 
@@ -363,25 +336,11 @@ def codecs(
 
 
 def encoders(stream_type: Literal["audio", "video", "subtitle"] | None = None) -> dict:
-    """get summary of FFmpeg encoders
+    """get summary of encoders
 
-    :param stream_type: specify stream type, defaults to None
-    :return: list of encoders
-
-    Each key of the returned dict is a name of a decoder or encoder and its
-    value is a dict with the following items:
-
-    ================  ====  ===============================================
-    Key               type  description
-    ================  ====  ===============================================
-    type              str   Stream type: 'audio'|'video'|'subtitle'
-    description       str   Short description of the coder
-    frame_mt          bool  True if employs frame-level multithreading
-    slice_mt          bool  True if employs slice-level multithreading
-    experimental      bool  True if experimental encoder
-    draw_horiz_band   bool  True if supports draw_horiz_band
-    directRendering   bool  True if supports direct encoding method 1
-    ================  ====  ===============================================
+    :param stream_type: specify stream type, defaults to :code:`None`
+    :return: dict of encoder information, keyed by the names of
+        encoders and values :py:class:`EncoderSummaryDict` objects.
     """
 
     data = _parse_coders("encoders")
@@ -390,27 +349,11 @@ def encoders(stream_type: Literal["audio", "video", "subtitle"] | None = None) -
     return data
 
 
-def decoders(stream_type: Literal["audio", "video", "subtitle"] | None = None) -> dict:
-    """get summary of FFmpeg decoders
+    """get summary of decoders
 
-    :param stream_type: specify stream type, defaults to None
-    :return: list of decoders or encoders
-
-
-    Each key of the returned dict is a name of a decoder and its
-    value is a dict with the following items:
-
-    ================  ====  ===============================================
-    Key               type  description
-    ================  ====  ===============================================
-    type              str   Stream type: 'audio'|'video'|'subtitle'
-    description       str   Short description of the coder
-    frame_mt          bool  True if employs frame-level multithreading
-    slice_mt          bool  True if employs slice-level multithreading
-    experimental      bool  True if experimental encoder
-    draw_horiz_band   bool  True if supports draw_horiz_band
-    directRendering   bool  True if supports direct encoding method 1
-    ================  ====  ===============================================
+    :param stream_type: specify stream type, defaults to :code:`None`
+    :return: dict of decoder information, keyed by the names of
+        decoders and values :py:class:`DecoderSummaryDict` objects.
     """
 
     data = _parse_coders("decoders")
@@ -447,22 +390,16 @@ def _parse_coders(codec_type):
 
 
 def formats(return_names_only: bool = False) -> list[str] | dict[str, dict]:
-    """get FFmpeg formats
+    """get formats
 
-    :return: list of formats
-    :rtype: dict
+    :param return_names_only: True to return a list of format names, defaults to False
+        to return a dict of formats with their summary information.
+    :return: available formats
 
+        * if :code:`return_names_only=False` a dict of :py:class:`FormatSummaryDict` keyed
+          by the format names.
+        * if :code:`return_names_only=True` a list of format names.
 
-    Each key of the returned dict is a name of a format and its value is a dict
-    with the following items:
-
-    ================  ====  ===============================================
-    Key               type  description
-    ================  ====  ===============================================
-    description       str   Short description of the format
-    can_demux         bool  True if supports inputs of this format
-    can_mux           bool  True if support outputs of this format
-    ================  ====  ===============================================
     """
 
     data = _parse_formats()
@@ -473,22 +410,16 @@ def devices(
     source_or_sink: Literal["source", "sink"] | None = None,
     return_names_only: bool = False,
 ) -> list[str] | dict[str, dict]:
-    """get FFmpeg devices
+    """get devices
 
-    :param source_or_sink: specify source or sink type, defaults to None to return both
-    :return: list of devices
+    :param source_or_sink: specify source or sink type, defaults to :code:`None`  to return both
+    :param return_names_only: True to return a list of device names, defaults to False
+        to return a dict of devices with their summary information.
+    :return: available devices
 
-
-    Each key of the returned dict is a name of a device and its value is a dict
-    with the following items:
-
-    ================  ====  ===============================================
-    Key               type  description
-    ================  ====  ===============================================
-    description       str   Short description of the device
-    can_demux         bool  True if this device is a source/input device
-    can_mux           bool  True if this device is a sink/output device
-    ================  ====  ===============================================
+        * if :code:`return_names_only=False` a dict of :py:class:`FormatSummaryDict` keyed
+          by the device names.
+        * if :code:`return_names_only=True` a list of device names.
     """
     data = _parse_formats()
 
@@ -513,12 +444,12 @@ def devices(
 def muxers(
     include_devices: bool = False, return_names_only: bool = False
 ) -> list[str] | dict[str, dict]:
-    """get FFmpeg muxers
+    """get muxers
 
     :param include_devices: True to include input devices, defaults to False
     :param return_names_only: True to return only the list of muxers, defaults to False
     :return: a dict of muxers and their basic properties or a list of muxers if
-             ``return_names_only==True``
+             :code:`return_names_only==True`
 
 
     Each key of the returned dict is a name of a muxer and its value is a dict
@@ -536,12 +467,12 @@ def muxers(
 def demuxers(
     include_devices: bool = False, return_names_only: bool = False
 ) -> list[str] | dict[str, dict]:
-    """get FFmpeg demuxers
+    """get demuxers
 
     :param include_devices: True to include input devices, defaults to False
     :param return_names_only: True to return only the list of demuxers, defaults to False
     :return: a dict of demuxers and their basic properties or a list of demuxers if
-             ``return_names_only==True``
+             :code:`return_names_only==True`
 
 
     Each key of the returned dict is a name of a demuxer and its value is a dict
@@ -599,7 +530,7 @@ def _parse_formats() -> dict[str, dict]:
 
 @cache
 def bsfilters() -> list[str]:
-    """get list of FFmpeg bitstream filters
+    """get list of bitstream filters
 
     :return: list of bistream filters
     """
@@ -640,19 +571,8 @@ def pix_fmts() -> dict[str, dict]:
 
     Each key of the returned dict is a name of a pix_fmt and its value is a dict
     with the following items:
-
-    ==============  ====  ===============================================
-    Key             type  description
-    ==============  ====  ===============================================
-    nb_components   int   Number of color components
-    bits_per_pixel  int   Number of bits per pixel
-    input           bool  True if can be used as an input option
-    output          bool  True if can be used as an output option
-    hw_accel        bool  True if supported by hardware accelerators
-    paletted        bool  True if uses paletted colors
-    bitstream       bool  True if can be used with bistreams
-    ==============  ====  ===============================================
     """
+
     stdout = _("pix_fmts")
 
     data = {
@@ -693,7 +613,6 @@ def layouts() -> dict[Literal["channels", "layouts"], dict[str, str]]:
     """get supported audio channel layouts
 
     :return: list of supported audio channel layouts
-    :rtype: dict
 
     Returned dict has two keys "channels" and "layouts". The value of "channels"
     is a dict of possible channel names as keys and their descriptions as values.
@@ -742,18 +661,8 @@ def colors() -> dict[str, str]:
 def demuxer_info(name: str) -> dict:
     """get detailed info of a media demuxer
 
-    :return: list of features
+    :return: demuxer features
 
-    The returned dict has following entries:
-
-    ==============  =========  ================================================
-    Key             type       description
-    ==============  =========  ================================================
-    names           list(str)  List of compatible short names
-    long_name       str        Common long name
-    extensions      list(str)  List of associated common extensions (w/out '.')
-    options         str        Unparsed string, listing supported options
-    ==============  =========  ================================================
     """
 
     #   // according to fftools/comdutils.c show_help_demuxer()
@@ -779,22 +688,8 @@ def demuxer_info(name: str) -> dict:
 def muxer_info(name: str) -> dict:
     """get detailed info of a media muxer
 
-    :return: list of features
+    :return: muxer features
 
-    The returned dict has following entries:
-
-    ===============  =========  ================================================
-    Key              type       description
-    ===============  =========  ================================================
-    names            list(str)  List of compatible short names
-    long_name        str        Common long name
-    extensions       list(str)  List of associated common extensions (w/out '.')
-    mime_types       list(str)  List of associated MIME types
-    video_codecs     list(str)  List of supported video codecs
-    audio_codecs     list(str)  List of supported audio codecs
-    subtitle_codecs  list(str)  List of supported subtitle codecs
-    options          str        Unparsed string, listing supported options
-    ===============  =========  ================================================
     """
 
     #   // according to fftools/comdutils.c show_help_muxer()
@@ -824,25 +719,8 @@ def muxer_info(name: str) -> dict:
 def encoder_info(name: str) -> dict:
     """get detailed info of an encoder
 
-    :return: list of features
-
-    The returned dict has following entries:
-
-    ======================  ==============  ================================================
-    Key                     type            description
-    ======================  ==============  ================================================
-    name                    list(str)       Short names
-    long_name               str             Long name
-    capabilities            list(str)       List of supported capabilities
-    threading               list(str)       List of threading capabilities
-    supported_hwdevices     list(str)       List of supported hardware accelerators
-    supported_framerates    list(Fraction)  List of supported video frame rates
-    supported_pix_fmts      list(str)       List of supported video pixel formats
-    supported_sample_rates  list(int)       List of supported audio sample rates
-    supported_sample_fmts   list(str)       List of supported audio sample formats
-    supported_layouts       list(str)       List of supported audio channel layouts
-    options                 str             Unparsed string, listing supported options
-    ======================  ==============  ================================================
+    :param name: encoder name
+    :return: encoder features
     """
     return _parse_codec_info(name, True)
 
@@ -851,25 +729,8 @@ def encoder_info(name: str) -> dict:
 def decoder_info(name: str) -> dict:
     """get detailed info of a decoder
 
-    :return: list of features
-
-    The returned dict has following entries:
-
-    ======================  ==============  ================================================
-    Key                     type            description
-    ======================  ==============  ================================================
-    name                    list(str)       Short names
-    long_name               str             Long name
-    capabilities            list(str)       List of supported capabilities
-    threading               list(str)       List of threading capabilities
-    supported_hwdevices     list(str)       List of supported hardware accelerators
-    supported_framerates    list(Fraction)  List of supported video frame rates
-    supported_pix_fmts      list(str)       List of supported video pixel formats
-    supported_sample_rates  list(int)       List of supported audio sample rates
-    supported_sample_fmts   list(str)       List of supported audio sample formats
-    supported_layouts       list(str)       List of supported audio channel layouts
-    options                 str             Unparsed string, listing supported options
-    ======================  ==============  ================================================
+    :param name: decoder name
+    :return: decoder features
     """
     return _parse_codec_info(name, False)
 
@@ -1097,43 +958,8 @@ def _get_filter_options(block: str) -> tuple[str, list[FilterOption]]:
 def filter_info(name: str) -> FilterInfo:
     """get detailed info of a filter
 
-    :return: list of features
-    :rtype: FilterInfo (namedtuple)
-
-    The returned FilterInfo named tuple has following entries:
-
-    ================ ============================  ================================================
-    Key              type                          description
-    ================ ============================  ================================================
-    name             str                           Name
-    description      str                           Description
-    threading        list(str)                     List of threading capabilities
-    inputs           list(dict)|str                List of input pads or 'dynamic' if variable
-    outputs          list(dict)|str                List of output pads or 'dynamic' if variable
-    options          list(FilterOption)            List of filter options
-    extra_options    dict(str,list(FilterOption))  Extra options co-listed
-    timeline_support bool                          True if `enable` timeline option is supported
-    ================ ============================  ================================================
-
-    'inputs' and 'outputs' entries has two keys: 'name' and 'type'
-    defining the pad name and pad stream type ('audio' or 'video')
-
-    FilterOption is a namedtuple with the following entries:
-
-    =========  ===========================  ================================================
-    Key        type                         description
-    =========  ===========================  ================================================
-    name       str                          Name
-    alias      str                          Alias name
-    type       str                          Data type
-    help       str                          Help text
-    ranges     list(tuple(any,any))|None    List of ranges of values
-    constants  dict(str:any)                List of defined constant/enum values
-    default    any                          Default value
-    video      bool                         True if option for video stream
-    audio      bool                         True if option for audio stream
-    runtime    bool                         True if modifiable during runtime
-    =========  ===========================  ================================================
+    :param name: filter name
+    :return: filter features
 
     """
 
@@ -1230,17 +1056,7 @@ BSFInfo = namedtuple("BSFInfo", ["name", "supported_codecs", "options"])
 def bsfilter_info(name: str) -> BSFInfo:
     """get detailed info of a bitstream filter
 
-    :return: list of features
-
-    The returned dict has following entries:
-
-    ================  ==============  ================================================
-    Key               type            description
-    ================  ==============  ================================================
-    name              str             Name
-    supported_codecs  str             List of supported codecs
-    options           str             Unparsed string, listing supported options
-    ================  ==============  ================================================
+    :return: bistream filter features
 
     """
 
@@ -1262,6 +1078,7 @@ def bsfilter_info(name: str) -> BSFInfo:
         m[2].split(" ") if m[2] else [],  # "supported_codecs"
         m[3],  # "options"
     )
+
 
 @cache
 def dispositions()->list[str]:
@@ -1332,9 +1149,9 @@ video_size_presets: dict[LiteralString, tuple[int, int]] = {
     "uhd2160": (3840, 2160),
     "uhd4320": (7680, 4320),
 }
+"""list of video size presets with their sizes"""
 
-#:dict: list of video frame rate presets with their rates
-frame_rate_presets = {
+frame_rate_presets: dict[LiteralString, fractions.Fraction] = {
     "ntsc": fractions.Fraction(30000, 1001),
     "pal": fractions.Fraction(25, 1),
     "qntsc": fractions.Fraction(30000, 1001),
@@ -1344,3 +1161,4 @@ frame_rate_presets = {
     "film": fractions.Fraction(24, 1),
     "ntsc-film": fractions.Fraction(24000, 1001),
 }
+"""list of video frame rate presets with their rates"""
