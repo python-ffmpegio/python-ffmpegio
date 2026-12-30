@@ -92,7 +92,7 @@ def _parse_options() -> dict[str, dict[str, str]]:
     ginds.append((len(lines) + 1, None))
 
     def parse_line(s):
-        m = re.match(r"\s*-(.+?) ([^ ]+?)? {2,}(.*)$", s)
+        m = re.search(r"^\s*-(.+?) ([^ ]+?)? {2,}(.*)$", s)
         return (m[1], m[2], m[3]) if m else None
 
     raw_opts = (
@@ -604,7 +604,7 @@ def bsfilters() -> list[str]:
     :return: list of bistream filters
     """
     stdout = _("bsfs")
-    m = re.match(r"\s*Bitstream filters:\s+([\s\S]+)\s*", stdout)
+    m = re.search(r"^\s*Bitstream filters:\s+([\s\S]+)\s*", stdout)
     return re.split(r"\s*\n\s*", m[1].strip())
 
 
@@ -705,8 +705,8 @@ def layouts() -> dict[Literal["channels", "layouts"], dict[str, str]]:
     #   // according to fftools/comdutils.c show_layouts()
     stdout = _("layouts")
 
-    match = re.match(
-        r"\s*Individual channels:\s+NAME\s+DESCRIPTION\s+(\S[\s\S]+)Standard channel layouts:\s+NAME\s+DECOMPOSITION\s+(\S[\s\S]+)",
+    match = re.search(
+        r"^\s*Individual channels:\s+NAME\s+DESCRIPTION\s+(\S[\s\S]+)Standard channel layouts:\s+NAME\s+DECOMPOSITION\s+(\S[\s\S]+)",
         stdout,
     )
     return {
@@ -761,8 +761,8 @@ def demuxer_info(name: str) -> dict:
     if stdout.startswith("Unknown"):
         raise FFmpegError(stdout)
 
-    m = re.match(
-        r"Demuxer (\S+) \[([^\]]+)\]:\s*?\n(?:    Common extensions: ([^.]+)\.\s*\n)?([\s\S]*)",
+    m = re.search(
+        r"^Demuxer (\S+) \[([^\]]+)\]:\s*?\n(?:    Common extensions: ([^.]+)\.\s*\n)?([\s\S]*)",
         stdout,
     )
 
@@ -803,8 +803,8 @@ def muxer_info(name: str) -> dict:
     if stdout.startswith("Unknown format"):
         raise FFmpegError(stdout)
 
-    m = re.match(
-        r"Muxer (\S+) \[([^\]]+)\]:\s*?\n(?:    Common extensions: ([^.]+)\.\s*?\n)?(?:    Mime type: ([^.]+)\.\s*?\n)?(?:    Default video codec: ([^.]+)\.\s*?\n)?(?:    Default audio codec: ([^.]+)\.\s*?\n)?(?:    Default subtitle codec: ([^.]+).\s*?\n)?([\s\S]*)",
+    m = re.search(
+        r"^Muxer (\S+) \[([^\]]+)\]:\s*?\n(?:    Common extensions: ([^.]+)\.\s*?\n)?(?:    Mime type: ([^.]+)\.\s*?\n)?(?:    Default video codec: ([^.]+)\.\s*?\n)?(?:    Default audio codec: ([^.]+)\.\s*?\n)?(?:    Default subtitle codec: ([^.]+).\s*?\n)?([\s\S]*)",
         stdout,
     )
 
@@ -881,8 +881,8 @@ def _parse_codec_info(name: str, encoder: bool) -> dict:
         raise FFmpegError(stdout)
 
     type = "Encoder" if encoder else "Decoder"
-    m = re.match(
-        type
+    m = re.search(
+        f"^{type}"
         + r" (\S+) \[([^\]]*)\]:\s*?\n"
         + r"    General capabilities: ([^\r\n]*?)\s*?\n"
         + r"(?:    Threading capabilities: ([^\r\n]*?)\s*?\n)?"
@@ -900,7 +900,7 @@ def _parse_codec_info(name: str, encoder: bool) -> dict:
         raise FFmpegError(stdout)
 
     def resolveFs(s):
-        m = re.match(r"(\d+)\/(\d+)", s)
+        m = re.search(r"^(\d+)\/(\d+)", s)
         return fractions.Fraction(int(m[1]), int(m[2]))
 
     _re_layouts = re.compile(
@@ -966,8 +966,8 @@ def _get_filter_option_constant(
 ) -> tuple[str, str] | tuple[tuple[str, int], str]:
     # from libavutil/opts.c opt_list() with flags AV_OPT_FLAG_FILTERING_PARAM and AV_OPT_TYPE_CONST
 
-    m = re.match(
-        r"     (.+?)[.E][.D][.F][.V][.A][.S][.X][.R][.B][.T][.P](?: (.+))?",
+    m = re.search(
+        r"^     (.+?)[.E][.D][.F][.V][.A][.S][.X][.R][.B][.T][.P](?: (.+))?",
         line,
     )
     desc = m[2] or ""
@@ -985,8 +985,8 @@ def _get_filter_option(block: str, name: str) -> FilterOption:
     lines = block.splitlines()
 
     # first line is the main option definition
-    m0 = re.match(
-        r"  (?: |-)([^ \n]+?) +(.+?)[.E][.D][.F]([.V])([.A])[.S][.X][.R][.B]([.T])[.P]",
+    m0 = re.search(
+        r"^  (?: |-)([^ \n]+?) +(.+?)[.E][.D][.F]([.V])([.A])[.S][.X][.R][.B]([.T])[.P]",
         lines[0],
     )
     if not m0:
@@ -1060,7 +1060,7 @@ def _get_filter_option(block: str, name: str) -> FilterOption:
 
 
 def _get_filter_options(block: str) -> tuple[str, list[FilterOption]]:
-    m = re.match(r"(.+)? AVOptions:\n", block)
+    m = re.search(r"^(.+)? AVOptions:\n", block)
     assert m is not None
     name = m[1]
     blocks = re.split(r"\n(?!     |\n|$)", block[m.end() :])
@@ -1147,8 +1147,8 @@ def filter_info(name: str) -> FilterInfo:
     if blocks[-1].startswith("Exiting with exit code"):
         blocks = blocks[:-1]
 
-    m = re.match(
-        r"Filter (\S+)\s*?\n"
+    m = re.search(
+        r"^Filter (\S+)\s*?\n"
         r"(?:  (.+?)\s*?\n)?"
         r"(?:    (slice threading supported)\s*?\n)?"
         r"    Inputs:\n"
@@ -1194,7 +1194,7 @@ def filter_info(name: str) -> FilterInfo:
             else:
                 # shared filters separated by '/' -> use '|' for regex
                 o_name = o_name.replace("/", "|")
-            return re.match(o_name, name)
+            return re.search(f"^{o_name}", name)
 
         try:
             opt_name = next(
@@ -1247,8 +1247,8 @@ def bsfilter_info(name: str) -> BSFInfo:
     #   // according to fftools/comdutils.c show_help_bsf()
     stdout = __("bsf", name)
 
-    m = re.match(
-        r"Bit stream filter (\S+)\s*?\n"
+    m = re.search(
+        r"^Bit stream filter (\S+)\s*?\n"
         r"(?:    Supported codecs: ([^\r\n]+?)\s*?\n)?"
         r"([\s\S]*)",
         stdout,

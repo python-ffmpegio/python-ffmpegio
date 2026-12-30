@@ -329,7 +329,7 @@ def guess_audio_format(shape: ShapeTuple, dtype: DTypeString) -> tuple[int, str]
 
 def parse_video_size(expr: str | tuple[int, int]) -> tuple[int, int]:
     if isinstance(expr, str):
-        m = re.match(r"(\d+)x(\d+)", expr)
+        m = re.search(r"^(\d+)x(\d+)", expr)
         if m:
             return (int(m[1]), int(m[2]))
 
@@ -350,7 +350,7 @@ def layout_to_channels(layout: str) -> int:
         elif expr in names:
             return 1
         else:
-            m = re.match(r"(?:(\d+)(?:c|C)|(0x[\da-f]+))", expr)
+            m = re.search(r"^(?:(\d+)(?:c|C)|(0x[\da-f]+))", expr)
             if m:
                 return (
                     int(m[1])
@@ -372,13 +372,13 @@ def parse_time_duration(expr: str | float) -> float:
     :return: time/duration in seconds
     """
     if isinstance(expr, str):
-        m = re.match(r"(-)?((\d{2})\:)?(\d{2}):(\d{2}(?:\.\d+)?)", expr)
+        m = re.search(r"^(-)?((\d{2})\:)?(\d{2}):(\d{2}(?:\.\d+)?)", expr)
         if m:
             s = int(m[3]) * 60 + float(m[4])
             if m[2]:
                 s += 3600 * int(m[2])
             return -s if m[1] else s
-        m = re.match(r"(-)?(\d+(?:\.\d+)?)(s|ms|us)?", expr)
+        m = re.search(r"^(-)?(\d+(?:\.\d+)?)(s|ms|us)?", expr)
         if m:
             s = float(m[2])
             if m[3] == "ms":

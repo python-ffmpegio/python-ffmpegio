@@ -111,7 +111,7 @@ class GraphLinks(UserDict):
             if label[0] == "[" and label[-1] == "]":
                 label = label[1:-1]
 
-            if not re.match(r"[a-zA-Z0-9_]+$", label):
+            if not re.search(r"^[a-zA-Z0-9_]+$", label):
                 raise GraphLinks.Error(
                     "Pad label must be a string of alphanumeric characters and '_'"
                 )
@@ -374,7 +374,7 @@ class GraphLinks(UserDict):
             )
 
         if inpad is None:
-            if is_stream_spec and not re.match(r"[a-zA-Z0-9_]+$", label):
+            if is_stream_spec and not re.search(r"^[a-zA-Z0-9_]+$", label):
                 raise GraphLinks.Error("ouput label cannot be a stream specifier")
 
             # output pad - completed
@@ -1368,7 +1368,7 @@ class GraphLinks(UserDict):
                     and (not only_labels or outpad is None)
                 ):
                     yield label, inpad, outpad
-            elif len(inpad) == 1 and re.match(r"[a-zA-Z0-9_]+$", label):
+            elif len(inpad) == 1 and re.search(r"^[a-zA-Z0-9_]+$", label):
                 # can be either link label or input stream
                 # (input_streams_as_links is None == is_label)
                 if (input_streams_as_links is not True and not only_links) or (
@@ -1599,7 +1599,7 @@ class GraphLinks(UserDict):
 
                     if check_input_stream is None and len(inp) == 1 and inp[0] == inpad:
                         # ambiguous input stream connection if it is also a valid link label
-                        return re.match(r"[a-zA-Z0-9_]+$", label) is not None
+                        return re.search(r"^[a-zA-Z0-9_]+$", label) is not None
         else:  # specific pairing
             return any(
                 inp == inpad and outp == outpad for _, inp, outp in self.iter_links()

@@ -147,12 +147,12 @@ def compose(args, command="", shell_command=False):
         return key, val
 
     def finalize_output(key, val):
-        if re.match(r"s(?:\:|$)", key) and not isinstance(val, str):
+        if re.search(r"^s(?:\:|$)", key) and not isinstance(val, str):
             val = "x".join((str(v) for v in val))
         return key, val
 
     def finalize_input(key, val):
-        if re.match(r"s(?:\:|$)", key) and not isinstance(val, str):
+        if re.search(r"^s(?:\:|$)", key) and not isinstance(val, str):
             val = "x".join((str(v) for v in val))
         return key, val
 

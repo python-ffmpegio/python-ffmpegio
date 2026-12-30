@@ -365,7 +365,7 @@ def parse_map_option(
         if not s1[0].isdigit():
             map = f"{input_file_id}:{map}"
 
-    m = re.match(r"(-)?(\d+)(\:[^?]+?)?(\?)?$", map)
+    m = re.search(r"^(-)?(\d+)(\:[^?]+?)?(\?)?$", map)
 
     if not m:
         raise ValueError(f"Given str ({map}) is not a valid FFmpeg map option.")

@@ -112,7 +112,7 @@ def use(name: Literal["read_numpy", "read_bytes", "read_pillow"] | str):
     elif name == "read_pillow":
         _try_register_builtin("ffmpegio.plugins.rawdata_pillow", True)
     else:
-        matched_name = re.match(r"plugin://(.+)$", name)
+        matched_name = re.search(r"^plugin://(.+)$", name)
         if matched_name is None:
             raise ValueError(f'{name=} must follow "plugin://my.plugin.name" format')
         plugin = pm.get_plugin(matched_name)

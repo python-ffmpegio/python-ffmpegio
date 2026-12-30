@@ -90,7 +90,7 @@ def is_url(value: Any, *, pipe_ok: bool = False) -> bool:
 def is_pipe(value: Any) -> bool:
     """True if FFmpeg pipe protocol string"""
     try:
-        return value == "-" or bool(re.match(r"pipe(\:\d*)?", value))
+        return value == "-" or bool(re.search(r"^pipe(\:\d*)?", value))
     except:
         return False
 

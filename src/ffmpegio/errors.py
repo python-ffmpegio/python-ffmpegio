@@ -246,7 +246,7 @@ def scan_stderr(logs: Union[str, Sequence[str], None]):
             err = logs[-2]
             i = -2
             if err.startswith("Error parsing options for output file "):
-                m = re.match(r"Failed to set value '.+?' for option '(.+?)':", logs[-3])
+                m = re.search(r"^Failed to set value '.+?' for option '(.+?)':", logs[-3])
                 if m:
                     i = -4 if m[1] == "target" else -3
                 else:
@@ -287,7 +287,7 @@ def scan_stderr(logs: Union[str, Sequence[str], None]):
                 msg = f"{err}\n  {msg0}"
         elif msg0.startswith("Supported hwaccels: "):
             msg = f"{logs[-2]}\n  {msg0}"
-        elif re.match(r".+?: Invalid argument", msg0):
+        elif re.search(r"^.+?: Invalid argument", msg0):
             msg = (
                 f"{logs[-2]}\n  {msg0}" if logs[-2].startswith("[lavfi ") else logs[-2]
             )  # ...

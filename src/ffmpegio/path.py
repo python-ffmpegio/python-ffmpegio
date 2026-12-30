@@ -147,7 +147,7 @@ def find(
 
     if FFMPEG_BIN:
         ver = versions()["version"]
-        m = re.match(r"\d+(?:\.\d+(?:\d+)?)?", ver)
+        m = re.search(r"^\d+(?:\.\d+(?:\d+)?)?", ver)
         FFMPEG_VER = Version(m[0]) if m else "nightly"
     else:
         FFMPEG_VER = Version("0.dev")
@@ -216,14 +216,14 @@ def versions() -> dict:
     s = ffmpeg(
         ["-version"], stdout=PIPE, universal_newlines=True, encoding="utf-8"
     ).stdout.splitlines()
-    v = dict(version=re.match(r"ffmpeg version n?(\S+)", s[0])[1])
+    v = dict(version=re.search(r"^ffmpeg version n?(\S+)", s[0])[1])
     i = 2 if s[1].startswith("built with") else 1
     if s[i].startswith("configuration:"):
         v["configuration"] = sorted([m[1] for m in re.finditer(r"\s--(\S+)", s[i])])
         i += 1
     lv = None
     for l in s[i:]:
-        m = re.match(r"(\S+)\s+(.+?) /", l)
+        m = re.search(r"^(\S+)\s+(.+?) /", l)
         if m:
             if lv is None:
                 lv = v["library_versions"] = {}

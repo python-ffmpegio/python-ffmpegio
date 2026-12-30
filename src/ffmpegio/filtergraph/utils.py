@@ -121,11 +121,11 @@ def compose_filter_args(args: tuple, kwargs: dict) -> str:
         s = re.sub(r"([':\\,])", r"\\\1", value)
 
         # use quote if value start or ends with space
-        m = re.match(r"^(\s+)", s)
+        m = re.search(r"^^(\s+)", s)
         if m:
             i = m.end()
             "\\" + "\\".join(*s[:i]) + s[i:]
-        m = re.match(r"(\s+)$", s)
+        m = re.search(r"^(\s+)$", s)
         if m:
             i = m.start()
             s = s[i:] + "\\" + "\\".join(*s[i:])
@@ -324,7 +324,7 @@ def parse_graph(
     n = len(expr)
 
     # get scale flags if given
-    m = re.match(r"\s*sws_flags=(.+?);", expr)
+    m = re.search(r"^\s*sws_flags=(.+?);", expr)
     if m:
         sws_flags = m[1]
         i = m.end()

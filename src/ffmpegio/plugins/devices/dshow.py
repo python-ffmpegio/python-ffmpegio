@@ -35,7 +35,7 @@ def _scan():
 
     logger.debug(logs)
 
-    sign = re.match(r"\[(.+?)\]", logs)[1]
+    sign = re.search(r"^\[(.+?)\]", logs)[1]
 
     class TypeCounter:
         def __init__(self) -> None:
@@ -110,7 +110,7 @@ def _list_options(dev):
     ).stderr
 
     # read header
-    m = re.match(r"\[(.+?)\] DirectShow .+? device options \(from .+? devices\)", logs)
+    m = re.search(r"^\[(.+?)\] DirectShow .+? device options \(from .+? devices\)", logs)
     sign = re.escape(m[1])
     i0 = m.end()
 

@@ -191,7 +191,7 @@ def __getattr__(name):
 #                     "Invalid input filtergraph. Only one unlabeled output allowed."
 #                 )
 #             st = 0
-#         elif m := re.match(r"out(\d)+$", label):
+#         elif m := re.search(r"^out(\d)+$", label):
 #             st = int(m[1])
 #         else:
 #             raise ValueError(
