@@ -53,17 +53,17 @@ def resolve_connect_pad_indices(
     # make sure the pads to be linked are all pairable
     try:
         fwd_links = [(l, r) for l, r in zip(from_left, to_right, strict=True)]
-    except:
+    except ValueError as e:
         raise ValueError(
             f"the number of pad indices in {from_left=} and {to_right=} must match."
-        )
+        ) from e
 
     try:
         bwd_links = [(l, r) for l, r in zip(from_right, to_left, strict=True)]
-    except:
+    except ValueError as e:
         raise ValueError(
             f"the number of pad indices in {from_right=} and {to_left=} must match."
-        )
+        ) from e
 
     # make sure all the link indices are 3-element tuples
     fwd_links = [
@@ -662,10 +662,7 @@ class Graph(abc.FilterGraphObject, UserList):
 
         """
 
-        try:
-            return self._links.are_linked(inpad, outpad, check_input_stream)
-        except ValueError:
-            raise
+        return self._links.are_linked(inpad, outpad, check_input_stream)
 
     def unlink(
         self,
@@ -723,14 +720,14 @@ class Graph(abc.FilterGraphObject, UserList):
             try:
                 f = self.data[inpad[0]][inpad[1]]
                 assert inpad[2] >= 0 and inpad[2] < f.get_num_inputs()
-            except:
+            except (IndexError, AssertionError):
                 raise Graph.InvalidFilterPadId("input", inpad)
         if outpad is not None:
             outpad = self.resolve_pad_index(outpad, is_input=False)
             try:
                 f = self.data[outpad[0]][outpad[1]]
                 assert outpad[2] >= 0 and outpad[2] < f.get_num_outputs()
-            except:
+            except (IndexError, AssertionError):
                 raise Graph.InvalidFilterPadId("output", outpad)
 
         return self._links.link(inpad, outpad, label, preserve_label, force)
@@ -775,14 +772,14 @@ class Graph(abc.FilterGraphObject, UserList):
                     f = self.data[d[0]][d[1]]
                     n = f.get_num_inputs()
                     assert d[2] >= 0 and d[2] < (n - 1 if d[1] > 0 else n)
-                except:
+                except (IndexError, AssertionError):
                     raise Graph.InvalidFilterPadId("input", d)
         elif outpad is not None:
             GraphLinks.validate_pad_idx(outpad)
             try:
                 f = self.data[outpad[0]][outpad[1]]
                 assert outpad[2] >= 0 and outpad[2] < f.get_num_outputs()
-            except:
+            except (IndexError, AssertionError):
                 raise Graph.InvalidFilterPadId("output", outpad)
         else:
             raise Graph.Error("filter pad index is not given")

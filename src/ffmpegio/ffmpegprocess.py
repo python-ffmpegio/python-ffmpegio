@@ -137,7 +137,7 @@ def exec(
     def isreadable(f):
         try:
             return f.fileno() and f.readable()
-        except:
+        except AttributeError:
             return False
 
     inpipe = (
@@ -160,7 +160,7 @@ def exec(
     def iswritable(f):
         try:
             return f == DEVNULL or (f.fileno() and f.writable())
-        except:
+        except AttributeError:
             return False
 
     outpipe = (
@@ -210,12 +210,14 @@ def monitor_process(proc: sp.Popen, on_exit: abc.Sequence[Callable] | None = Non
     logger.debug("[monitor] FFmpeg terminated")
     if on_exit is not None:
         returncode = proc.returncode
+        errors = []
         for fcn in on_exit:
             try:
                 fcn(returncode)
-            except Exception:
-                pass
-                # TODO - need to re-raise these exceptions?
+            except Exception as e:  # noqa: BLE001
+                errors.append(e)
+        if len(errors):
+            raise ExceptionGroup("At least one on_exit callbacks failed", errors)
 
         logger.debug("[monitor] executed all on_exit callbacks")
 
@@ -318,7 +320,7 @@ class Popen(sp.Popen):
             else:
                 try:
                     on_exit = [*on_exit]
-                except:
+                except TypeError:
                     on_exit = [on_exit]
 
             if capture_log:
@@ -350,7 +352,7 @@ class Popen(sp.Popen):
         # monitor waits Popen
         try:
             self._monitor.join()
-        except:
+        except RuntimeError:
             pass
 
     def terminate(self):
@@ -360,7 +362,7 @@ class Popen(sp.Popen):
         if self.poll() is not None:
             try:
                 self._monitor.join()
-            except:
+            except RuntimeError:
                 pass
 
     def kill(self):
@@ -368,7 +370,7 @@ class Popen(sp.Popen):
         super().kill()
         try:
             self._monitor.join()
-        except:
+        except RuntimeError:
             pass
 
     def send_signal(self, sig: int = None, kill_monitor: bool = False):
@@ -394,7 +396,7 @@ class Popen(sp.Popen):
         if kill_monitor:
             try:
                 self._monitor.join()
-            except:
+            except RuntimeError:
                 pass
 
     ####################################################################################################
@@ -492,11 +494,8 @@ def run_two_pass(
     # TODO add additional arguments to control which output option to be added or dropped during 1st pass
 
     from_stream = stdin is not None
-    if from_stream:
-        try:
-            assert stdin.seekable()
-        except:
-            raise ValueError("stdin must be seekable")
+    if from_stream and not stdin.seekable():
+        raise ValueError("stdin must be seekable")
 
     ffmpeg_args["outputs"] = list(ffmpeg_args["outputs"])
 
@@ -526,7 +525,7 @@ def run_two_pass(
         def omit_opt(k):
             try:
                 del opts[k]
-            except:
+            except (NameError, KeyError):
                 pass
 
         for k in omits:
@@ -535,7 +534,7 @@ def run_two_pass(
         try:
             for k, v in extras.items():
                 opts[k] = v
-        except:
+        except (TypeError, KeyError):
             pass
 
         return None, opts
@@ -548,14 +547,14 @@ def run_two_pass(
     pass1_opts["y"] = None
     try:
         del pass1_opts["n"]
-    except:
+    except (NameError, KeyError):
         pass
 
     def mod_pass2_outopts(url, opts):
         try:
             opts["pass"] = 2
             return url, opts
-        except:
+        except TypeError:
             return (url, {"pass": 2})
 
     ffmpeg_args["outputs"] = [mod_pass2_outopts(*o) for o in ffmpeg_args["outputs"]]

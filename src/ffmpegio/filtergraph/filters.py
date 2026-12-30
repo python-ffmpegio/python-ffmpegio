@@ -130,7 +130,7 @@ class Filter(abc.FilterGraphObject, tuple):
                     )
                 filter_spec = filter_spec[0]
             elif not isinstance(filter_spec, Filter):
-                raise ValueError("Invalid filterspec type.")
+                raise TypeError("Invalid filterspec type.")
 
             proto = [*filter_spec]
 
@@ -242,10 +242,10 @@ class Filter(abc.FilterGraphObject, tuple):
                 else None
             )
             assert port is not None
-        except:
+        except (TypeError, AssertionError) as e:
             raise ValueError(
                 f"{port} is an invalid filter port type. Must be either 'input' or 'output'."
-            )
+            ) from e
 
         port_info = getattr(self.info, port)
 
@@ -316,10 +316,10 @@ class Filter(abc.FilterGraphObject, tuple):
         try:
             pad_info = port_info[pad_id]
             return pad_info["type"]
-        except:
+        except (KeyError, IndexError) as e:
             raise ValueError(
                 f"{pad_id} is an invalid pad_id as an {port[:-1]} pad of {self.name} filter."
-            )
+            ) from e
 
     def get_option_value(self, option_name):
 
@@ -327,7 +327,7 @@ class Filter(abc.FilterGraphObject, tuple):
         named_opts = self.named_options
         try:
             return named_opts[option_name]
-        except:
+        except KeyError:
             pass
 
         # get the option info
@@ -347,18 +347,18 @@ class Filter(abc.FilterGraphObject, tuple):
         try:
             # try full name first
             return named_opts[opt_info.name]
-        except:
+        except KeyError:
             # try alias name next
             for a in opt_info.aliases:
                 try:
                     return named_opts[a]
-                except:
+                except KeyError:
                     pass
 
             # try from ordered options next
             try:
                 return self.ordered_options[i]
-            except:
+            except IndexError:
                 # if nothing fits, use the default value (maybe undefined/None)
                 return opt_info.default
 

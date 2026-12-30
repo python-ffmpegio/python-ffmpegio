@@ -255,16 +255,16 @@ class FFConcat:
         """:FFConcat.FileItem: Last added file item"""
         try:
             return self.files[-1]
-        except:
-            raise ValueError("No file defined.")
+        except IndexError as e:
+            raise ValueError("No file defined.") from e
 
     @property
     def last_stream(self):
         """:FFConcat.StreamItem: Last added stream item"""
         try:
             return self.streams[-1]
-        except:
-            raise ValueError("No stream defined.")
+        except IndexError as e:
+            raise ValueError("No stream defined.") from e
 
     def add_file(
         self,
@@ -370,7 +370,7 @@ class FFConcat:
         def set_file_attr(key, args):
             try:
                 args = float(args)
-            except:
+            except (TypeError, ValueError):
                 pass
             setattr(self.last_file, key, args)
 
@@ -424,8 +424,10 @@ class FFConcat:
 
             try:
                 arg_parsers[dir](args)
-            except:
-                raise ValueError(f"Unknown directive or invalid syntax: {dir} {args}")
+            except KeyError as e:
+                raise ValueError(f"Unknown directive: {dir} {args}") from e
+            except Exception as e:
+                raise ValueError(f"Invalid syntax: {dir} {args}") from e
 
     def compose(self, f=None):
         """compose ffconcat file
@@ -490,7 +492,7 @@ class FFConcat:
         """:str: url to use as FFmpeg `-i` option"""
         try:
             return self.pipe_url or self._temp_file.name
-        except:
+        except AttributeError:
             return "unset"
 
     @property

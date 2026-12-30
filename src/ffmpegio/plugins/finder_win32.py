@@ -86,5 +86,5 @@ def finder():
 
         return (ffmpeg_path or ffprobe_path) and (ffmpeg_path, ffprobe_path)
 
-    except:
+    except:  # noqa: E722
         return None

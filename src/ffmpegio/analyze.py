@@ -195,10 +195,10 @@ def run(
 
     try:
         tunits = ("frames", "pts", "seconds").index(time_units) + 1 if time_units else 3
-    except:
+    except Exception as e:
         raise ValueError(
             f'time_units "{time_units}" is invalid. Must be one of ("frames", "pts", "seconds")'
-        )
+        ) from e
 
     fchains = {"video": Chain([]), "audio": Chain([])}
     for l in loggers:
@@ -289,7 +289,7 @@ def run(
         for mm in re_metadata.finditer(m[4]):
             try:
                 meta_logger[mm[1]].log(t, *mm.groups())
-            except:
+            except KeyError:
                 pass  # ignore unknown metadata
 
     # return the loggers as convenience
@@ -629,7 +629,7 @@ class BBox(MetadataLogger):
             try:
                 key = self.pos_keys[key]
                 self.position[-1][key] = int(value)
-            except:
+            except (KeyError, TypeError, ValueError):
                 pass
 
     @property
@@ -793,7 +793,7 @@ class PSNR(MetadataLogger):
             self.comps.append(comp)
             try:
                 stat = self.stats[name]
-            except:
+            except KeyError:
                 stat = self.stats[name] = []
             if len(stat) < 1:
                 l = []
@@ -803,7 +803,7 @@ class PSNR(MetadataLogger):
         else:
             try:
                 l = self.stats[name]
-            except:
+            except KeyError:
                 l = self.stats[name] = []
 
         l.append(float(value))
@@ -874,7 +874,7 @@ class SilenceDetect(MetadataLogger):
             ch = int(ch) - 1
             try:
                 i = self.mono_intervals[ch]
-            except:
+            except KeyError:
                 i = self.mono_intervals[ch] = []
 
         if name == "silence_start":
@@ -1094,18 +1094,18 @@ class AStats(MetadataLogger):
         meas = name.lower().replace(" ", "_")
         try:
             stat = self.stats[meas]
-        except:
+        except KeyError:
             stat = self.stats[meas] = [] if ch is None else {}
 
         # get channel number and storage list
         try:
             ch = int(ch)
-        except:
+        except (TypeError, ValueError):
             ch = "overall"
 
         try:
             l = stat[ch]
-        except:
+        except KeyError:
             l = stat[ch] = []
 
         # use int or float
@@ -1257,13 +1257,13 @@ class ASpectralStats(MetadataLogger):
 
         try:
             stat = self.stats[name]
-        except:
+        except KeyError:
             stat = self.stats[name] = {}
 
         ch = int(ch)
         try:
             l = stat[ch]
-        except:
+        except KeyError:
             l = stat[ch] = []
 
         l.append(float(value))

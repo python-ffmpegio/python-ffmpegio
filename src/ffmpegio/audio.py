@@ -374,8 +374,8 @@ def detect(
     # create loggers
     try:
         loggers = [all_detectors[k](**options) for k in features]
-    except:
-        raise ValueError(f"Unknown feature(s) specified: {features}")
+    except KeyError as e:
+        raise ValueError(f"Unknown feature(s) specified: {features}") from e
 
     # add detector-specific options
     for l, o in zip(loggers, det_options):

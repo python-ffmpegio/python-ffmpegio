@@ -45,7 +45,7 @@ def _items_to_numeric(d):
 
                 try:
                     return Fraction(v)
-                except:
+                except (ValueError, TypeError, ZeroDivisionError):
                     return v
 
     return {k: try_conv(v) for k, v in d.items()}
@@ -253,7 +253,7 @@ def _add_read_intervals(args, intervals: IntervalSpec | Sequence[IntervalSpec]):
                         start = compose_time(intervals[0], False)
                         end = compose_time(intervals[1], True)
                         intervals = f"{start}%+{end}"
-        except:
+        except (ValueError, AssertionError):
             raise ValueError("unknown interval specification")
 
     args.extend(("-read_intervals", intervals))
@@ -735,7 +735,7 @@ def video_streams_basic(
             res["frame_rate"] = frame_rate
 
         if "nb_frames" not in res and entries and "nb_frames" in entries:
-            res["nb_frames"] = int(round(duration * frame_rate))
+            res["nb_frames"] = round(duration * frame_rate)
 
         return res
 
@@ -834,7 +834,7 @@ def audio_streams_basic(
         if not entries or "duration" in entries:
             res["duration"] = duration_ts * tb
         if (not entries or "nb_samples" in entries) and "nb_samples" not in res:
-            res["nb_samples"] = int(round(duration_ts * tb * res["sample_rate"]))
+            res["nb_samples"] = round(duration_ts * tb * res["sample_rate"])
             if entries and "sample_rate" not in entries:
                 res.pop("sample_rate")
 

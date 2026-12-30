@@ -19,12 +19,12 @@ def video_info(
 
     try:
         return _video_info(obj)
-    except:
+    except:  # noqa: E722
         # test Sequence[Image.Image]
         try:
             it = iter(obj)
             ans = _video_info(next(it))
-        except:
+        except:  # noqa: E722
             return None
         else:
             assert all(_video_info(a) == ans for a in it)
@@ -109,8 +109,8 @@ def video_bytes(
         else:
             return b"".join(o.tobytes() for o in obj)
 
-    except:
-        None
+    except:  # noqa: E722
+        return None
 
 
 @hookimpl
@@ -162,5 +162,5 @@ def bytes_to_video(
         ]
 
         return x[0] if squeeze and len(x) == 1 else x
-    except:
+    except:  # noqa: E722
         return None

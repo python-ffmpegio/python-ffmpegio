@@ -803,8 +803,8 @@ class GraphLinks(UserDict):
         """
 
         if isinstance(label, int):
-            raise ValueError(
-                f"{label=} must be str. Use `unlink` to remove auto-numbered links."
+            raise TypeError(
+                f"{label=} must be str. Use :py:meth:`unlink()` to remove auto-numbered links."
             )
 
         try:

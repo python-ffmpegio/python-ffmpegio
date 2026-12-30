@@ -103,7 +103,7 @@ def video_info(obj: Figure) -> tuple[ShapeTuple, DTypeString]:
     try:
         w, h = obj.canvas.get_width_height(physical=True)
         return (h, w, 4), "|u1"
-    except:
+    except:  # noqa: E722
         return None
 
 
@@ -120,8 +120,8 @@ def video_bytes(obj: Figure) -> memoryview:
             obj.savefig(io_buf, format="raw")
             io_buf.seek(0)
             return io_buf.getvalue()
-    except:
-        None
+    except:  # noqa: E722
+        return None
 
 
 @hookimpl

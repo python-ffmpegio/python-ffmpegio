@@ -49,7 +49,7 @@ def video_info(obj: BytesRawDataBlob) -> tuple[ShapeTuple, DTypeString]:
     try:
         shape = obj["shape"]
         dtype = obj["dtype"]
-    except:
+    except:  # noqa: E722
         return None
 
     ndim = len(shape)
@@ -73,7 +73,7 @@ def audio_info(obj: BytesRawDataBlob) -> tuple[ShapeTuple, DTypeString]:
     """
     try:
         return obj["shape"][-1:], obj["dtype"]
-    except:
+    except:  # noqa: E722
         return None
 
 
@@ -87,7 +87,7 @@ def video_bytes(obj: BytesRawDataBlob) -> memoryview:
 
     try:
         return obj["buffer"]
-    except:
+    except:  # noqa: E722
         return None
 
 
@@ -101,7 +101,7 @@ def audio_bytes(obj: BytesRawDataBlob) -> memoryview:
 
     try:
         return obj["buffer"]
-    except:
+    except:  # noqa: E722
         return None
 
 
@@ -117,7 +117,7 @@ def video_frames(obj: BytesRawDataBlob) -> int:
 
     try:
         shape = obj["shape"]
-    except KeyError:
+    except:  # noqa: E722
         return None
 
     ndim = len(shape)
@@ -142,7 +142,7 @@ def audio_samples(obj: BytesRawDataBlob) -> int:
 
     try:
         shape = obj["shape"]
-    except KeyError:
+    except:  # noqa: E722
         return None
     else:
         return shape[0]
@@ -169,7 +169,7 @@ def bytes_to_video(
             "dtype": dtype,
             "shape": tuple((i for i in sh if i != 1)) if squeeze else sh,
         }
-    except:
+    except:  # noqa: E722
         return None
 
 
@@ -194,7 +194,7 @@ def bytes_to_audio(
             "dtype": dtype,
             "shape": tuple((i for i in sh if i != 1)) if squeeze else sh,
         }
-    except:
+    except:  # noqa: E722
         return None
 
 

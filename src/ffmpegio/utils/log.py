@@ -35,7 +35,7 @@ def parse_log_audio_stream(info):
     if len(items):
         try:
             d["ac"] = layout_to_channels(items[0])
-        except:
+        except:  # noqa: E722
             try:
                 d["ac"] = int(re.match(r"(\d+) channels", items[0])[1])
             except:

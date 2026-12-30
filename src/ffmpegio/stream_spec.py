@@ -408,7 +408,7 @@ def is_map_option(
         )
         if unique_stream:
             return "stream_id" in opt["stream_specifier"]
-    except Exception:
+    except ValueError:
         return False
     else:
         return True

@@ -186,19 +186,21 @@ def list_sinks(dev=None, mtype=None, return_nested=False):
 def _get_dev(device, dev_type):
     try:
         devices = dev_type and {"source": SOURCES, "sink": SINKS}[dev_type]
-    except:
-        raise ValueError(f'Unknown dev_type: {dev_type} (must be "source" or "sink") ')
+    except KeyError as e:
+        raise ValueError(
+            f'Unknown dev_type: {dev_type} (must be "source" or "sink") '
+        ) from e
 
     try:
-        if devices:
-            return devices[device]
-        else:
-            try:
-                return SOURCES[device]
-            except:
-                return SINKS[device]
-    except:
-        raise ValueError(f"Unknown/unenumerated device: {device}")
+        return (
+            devices[device]
+            if devices
+            else SOURCES[device]
+            if device in SOURCES
+            else SINKS[device]
+        )
+    except Exception as e:
+        raise ValueError(f"Unknown/unenumerated device: {device}") from e
 
 
 def get_source_info(device, enum):
@@ -215,8 +217,8 @@ def get_source_info(device, enum):
     info = _get_dev(device, "source")
     try:
         return {k: info["list"][enum][k] for k in ("name", "description", "is_default")}
-    except:
-        raise ValueError(f"Source device {device}:{enum} is not found ")
+    except Exception as e:
+        raise ValueError(f"Source device {device}:{enum} is not found ") from e
 
 
 def get_sink_info(device, enum):
@@ -233,8 +235,8 @@ def get_sink_info(device, enum):
     info = _get_dev(device, "sink")
     try:
         return {k: info["list"][enum][k] for k in ("name", "description", "is_default")}
-    except:
-        raise ValueError(f"Sink device {device}:{enum} is not found ")
+    except Exception as e:
+        raise ValueError(f"Sink device {device}:{enum} is not found ") from e
 
 
 # TODO find_source() and find_sink() given device name or description
@@ -254,8 +256,8 @@ def list_source_options(device, enum):
     dev = _get_dev(device, "source")
     try:
         list_options = dev["list_options"]
-    except:
-        raise ValueError("No options to list")
+    except Exception as e:
+        raise ValueError("No options to list") from e
     return list_options(dev["list"][enum])
 
 
@@ -273,29 +275,26 @@ def list_sink_options(device, enum):
     info = _get_dev(device, "sink")
     try:
         list_options = info["list_options"]
-    except:
-        raise ValueError("No options to list")
+    except Exception as e:
+        raise ValueError("No options to list") from e
     return list_options("sink", enum)
 
 
 def _resolve(devs, url, opts):
     try:
         # try to get device name
-        try:
+        if "f" in opts:
             f = opts["f"]
             _opts = opts
             _url = url
-        except:
+        else:
             # use the first part of the device name
             f, _url = url.split(":", 1)
-            try:
-                _opts = {**opts, "f": f}
-            except:
-                _opts = {"f": f}
+            _opts = {"f": f} if opts is None else {**opts, "f": f}
         # try to get device info
         dev = devs[f]
         assert dev is not None
-    except:
+    except (ValueError, KeyError, AssertionError, TypeError):
         # not a device or unknown device
         return url, opts
 
@@ -303,14 +302,14 @@ def _resolve(devs, url, opts):
     try:
         enums = {enum for enum in _url.split("|")}
         infos = [dev["list"][enum] for enum in enums]
-    except:
+    except TypeError:
         # unknown enumeration (possibly the actual name)
         return url, opts
 
     try:
         # if device-specific resolver is available, use it
         return dev["resolve"](infos), _opts
-    except:
+    except TypeError:
         # only allow single stream
         if len(infos) > 1:
             raise ValueError(f"{f} only supports 1 enumerated hardware device per url")

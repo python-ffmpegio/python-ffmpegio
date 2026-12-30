@@ -36,7 +36,7 @@ def video_info(obj: ArrayLike) -> tuple[ShapeTuple, DTypeString]:
     """
     try:
         memoryview(obj)  # Will raise TypeError if not supported
-    except TypeError:
+    except:  # noqa: E722
         logger.info("rawdata_numpy.video_info::not a memoryview object")
         return None  # No buffer protocol
 
@@ -66,7 +66,7 @@ def audio_info(obj: ArrayLike) -> tuple[ShapeTuple, DTypeString]:
 
     try:
         memoryview(obj)  # Will raise TypeError if not supported
-    except TypeError:
+    except:  # noqa: E722
         logger.info("rawdata_numpy.video_info::not a memoryview object")
         return None  # No buffer protocol
 
@@ -192,4 +192,7 @@ def is_empty(obj: NDArray) -> bool:
 
     :param obj: object containing media data
     """
-    return obj.size == 0
+    try:
+        return obj.size == 0
+    except:  # noqa: E722
+        return None

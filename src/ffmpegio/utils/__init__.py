@@ -115,10 +115,10 @@ def get_pixel_config(input_pix_fmt: str) -> tuple[str, int, DTypeString, bool]:
 
     try:
         fmt_info = caps.pix_fmts()[input_pix_fmt]
-    except:
-        raise Exception(
+    except KeyError as e:
+        raise ValueError(
             f"unknown pixel format '{input_pix_fmt}' specified. Run ffmpegio.caps.pix_fmts() for supported formats."
-        )
+        ) from e
     n_in = fmt_info["nb_components"]
     bpp = fmt_info["bits_per_pixel"]
 
@@ -238,11 +238,10 @@ def guess_video_format(
             "<u2": {1: "gray16le", 2: "ya16le", 3: "rgb48le", 4: "rgba64le"},
             "<f4": {1: "grayf32le"},
         }[dtype][ncomp]
-    except Exception as e:
-        print(e)
+    except KeyError as e:
         raise ValueError(
             f"dtype ({dtype}) and guessed number of components ({ncomp}) do not yield a pix_fmt."
-        )
+        ) from e
 
     return size, pix_fmt
 
@@ -288,9 +287,10 @@ def get_audio_format(fmt: str, ac: int | None = None) -> tuple[DTypeString, Shap
             "flt": "<f4",
             "dbl": "<f8",
         }[fmt]
-        return dtype, (None if ac is None else (ac,))
-    except:
+    except KeyError:
         raise ValueError(f"Unsupported or unknown sample_fmt ({fmt}) specified.")
+    else:
+        return dtype, (None if ac is None else (ac,))
 
 
 def guess_audio_format(shape: ShapeTuple, dtype: DTypeString) -> tuple[int, str]:
@@ -321,8 +321,8 @@ def guess_audio_format(shape: ShapeTuple, dtype: DTypeString) -> tuple[int, str]
             "<f4": "flt",
             "<f8": "dbl",
         }[dtype]
-    except:
-        raise ValueError(f"Unsupported or invalid dtype ({dtype}) specified")
+    except KeyError as e:
+        raise ValueError(f"Unsupported or invalid dtype ({dtype}) specified") from e
 
     return sample_fmt, (None if shape is None else shape[-1])
 

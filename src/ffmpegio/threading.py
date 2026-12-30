@@ -105,13 +105,7 @@ class ProgressMonitorThread(Thread):
                                 continue
                             if m[1] != "progress":
                                 val = m[2].lstrip()
-                                try:
-                                    val = int(val)
-                                except:
-                                    try:
-                                        val = float(val)
-                                    except:
-                                        pass
+                                val = float(val) if "." in val else int(val)
 
                                 d[m[1]] = val
                             else:
@@ -123,7 +117,7 @@ class ProgressMonitorThread(Thread):
                                         )
                                         self.cancelfun()
                                         self.cancelfun = None
-                                except Exception as e:
+                                except Exception as e:  # noqa: BLE001
                                     logger.critical(
                                         f"[progress_monitor] user callback error:\n\n{e}"
                                     )
@@ -139,7 +133,7 @@ class ProgressMonitorThread(Thread):
         if tempdir is not None:
             try:
                 tempdir.cleanup()
-            except:
+            except:  # noqa: E722
                 pass
 
         logger.debug("[progress_monitor] terminated")
@@ -175,7 +169,7 @@ class LoggerThread(Thread):
         while True:
             try:
                 log = stderr.readline()
-            except:
+            except OSError:
                 # stderr stream closed/FFmpeg terminated, end the thread as well
                 break
             if not log and stderr.closed:
@@ -267,12 +261,12 @@ class LoggerThread(Thread):
         try:
             i = self.index(f"Output #{file_id}", block=block, timeout=timeout)
             self.index(f"  Stream #{file_id}:{stream_id}", i, block, timeout)
-        except ThreadNotActive as e:
-            raise e
-        except TimeoutError:
-            raise TimeoutError("Specified output stream not found")
-        except Exception:
-            raise ValueError("Specified output stream not found")
+        except ThreadNotActive:
+            raise
+        except TimeoutError as e:
+            raise TimeoutError("Specified output stream not found") from e
+        except Exception as e:
+            raise ValueError("Specified output stream not found") from e
 
         with self._newline_mutex:
             return _extract_output_stream(self.logs, hint=i)
@@ -402,7 +396,7 @@ class ReaderThread(Thread):
             try:
                 data = stream.read(blocksize)
                 # logger.debug("read %d bytes", len(data))
-            except Exception:  # I/O operation on closed file
+            except OSError:  # I/O operation on closed file
                 # stdout stream closed/FFmpeg terminated, end the thread as well
                 data = None
 
@@ -450,7 +444,7 @@ class ReaderThread(Thread):
         try:
             while not self._halt.is_set():
                 stream.read(blocksize)
-        except Exception:  # I/O operation on closed file
+        except OSError:  # I/O operation on closed file
             pass
 
         logger.info("ReaderThread exiting")
@@ -701,8 +695,7 @@ class WriterThread(Thread):
             try:
                 nwritten = 0
                 nwritten = stream.write(data)
-                logger.debug("WriterThread: written %d written", nwritten)
-            except Exception as e:
+            except OSError as e:
                 # stdout stream closed/FFmpeg terminated, end the thread as well
                 logger.debug("WriterThread exception: %s", e)
                 break
@@ -838,7 +831,7 @@ class CopyFileObjThread(Thread):
         dst = self._fdst.wait() if dst_is_namedpipe else self._fdst
         try:
             copyfileobj(src, dst, self.length)
-        except:
+        except:  # noqa: E722
             # TODO - test the behavior when FFmpeg is prematurely terminated
             logger.warning("CopyFileObjThread runner failed to complete the job.")
         if self.auto_close:

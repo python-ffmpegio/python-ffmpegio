@@ -40,7 +40,7 @@ plugins.initialize()
 # initialize the paths
 try:
     path.find()
-except Exception as e:
+except RuntimeError as e:
     logger.warning(str(e))
 
 use = plugins.use

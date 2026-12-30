@@ -20,7 +20,7 @@ def finder():
 
     try:
         paths = run.get_or_fetch_platform_executables_else_raise()
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001
         logger.warn(
             f"""static-ffmpeg binary paths could not be resolved. Error message:
             

@@ -6,6 +6,7 @@ from fractions import Fraction
 
 from .. import filtergraph as fgb
 from .._typing import TYPE_CHECKING, Any, Literal, Sequence
+from ..errors import FFmpegioError
 from ..path import check_version
 from ..stream_spec import StreamSpecDict
 
@@ -78,14 +79,14 @@ def filter_video_basic(
         try:
             assert not isinstance(crop, str)
             vfilters.append(fgb.crop(*crop))
-        except:
+        except (AssertionError, TypeError):
             vfilters.append(fgb.crop(crop))
 
     if flip:
         try:
             ftype = ("", "horizontal", "vertical", "both").index(flip)
-        except:
-            raise Exception("Invalid flip filter specified.")
+        except ValueError as e:
+            raise FFmpegioError("Invalid flip filter specified.") from e
         if ftype % 2:
             vfilters.append("hflip")
         if ftype >= 2:
@@ -95,18 +96,18 @@ def filter_video_basic(
         try:
             assert not isinstance(transpose, str)
             vfilters.append(fgb.transpose(*transpose))
-        except:
+        except (AssertionError, TypeError):
             vfilters.append(fgb.transpose(transpose))
 
     if scale:
         try:
             scale = [int(s) for s in scale.split("x")]
-        except:
+        except (ValueError, AttributeError):
             pass
         try:
             assert not isinstance(scale, str)
             vfilters.append(fgb.scale(*scale))
-        except:
+        except TypeError:
             vfilters.append(fgb.scale(scale))
 
     return sum(vfilters, start=fgb.Chain())

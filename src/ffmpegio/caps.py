@@ -946,7 +946,7 @@ def _get_filter_pad_info(line: str) -> list[dict[str, str]] | None:
 
     matches = re.finditer(r"       #\d+: (\S+)(?= \() \((\S+)\)\s*?(?:\n|$)", line)
     if not matches:
-        raise Exception("Failed to parse filter port info: %s" % line)
+        raise FFmpegioError(f"Failed to parse filter port info: {line}")
     return [{"name": m[1], "type": m[2]} for m in matches]
 
 
@@ -957,7 +957,7 @@ Tout = TypeVar("Tout")
 def _conv_func(out_type: Callable[[Tin], Tout], s: Tin) -> Tout | Tin:
     try:
         return out_type(s)
-    except:
+    except (TypeError, ValueError, ZeroDivisionError):
         return s
 
 
