@@ -1,13 +1,19 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from collections.abc import Generator, Sequence
-from typing import Literal, Self, get_args
+from typing import TYPE_CHECKING
 
 from .. import filtergraph as fgb
 from .exceptions import FiltergraphMismatchError, FiltergraphPadNotFoundError
 from .graph_links import GraphLinks
-from .typing import JOIN_HOW, PAD_INDEX
+from .typing import JOIN_HOW
+
+if TYPE_CHECKING:
+    from .chains import Chain
+    from .filters import Filter
+    from .graphs import Graph
+    from .typing import PAD_INDEX
+
 
 __all__ = ["FilterGraphObject"]
 
@@ -63,7 +69,7 @@ class FilterGraphObject(ABC):
         """
 
     @abstractmethod
-    def iter_chains(self) -> Generator[fgb.Chain]:
+    def iter_chains(self) -> Generator[Chain]:
         """iterate over chains of the filtergraphobject
 
         :yields: :py:class:`Chain` object
@@ -84,7 +90,7 @@ class FilterGraphObject(ABC):
         unlabeled_only: bool = False,
         chainable_only: bool = False,
         full_pad_index: bool = False,
-    ) -> Generator[tuple[PAD_INDEX, fgb.Filter, PAD_INDEX | None]]:
+    ) -> Generator[tuple[PAD_INDEX, Filter, PAD_INDEX | None]]:
         """Iterate over input pads of the filter
 
         :param pad: pad id, defaults to :code:`None`
@@ -125,7 +131,7 @@ class FilterGraphObject(ABC):
         unlabeled_only: bool = False,
         chainable_only: bool = False,
         full_pad_index: bool = False,
-    ) -> Generator[tuple[PAD_INDEX, fgb.Filter, PAD_INDEX | None]]:
+    ) -> Generator[tuple[PAD_INDEX, Filter, PAD_INDEX | None]]:
         """Iterate over output pads of the filter
 
         :param pad: pad id, defaults to :code:`None`
@@ -284,7 +290,7 @@ class FilterGraphObject(ABC):
         inpad: PAD_INDEX | Sequence[PAD_INDEX] = None,
         outpad: PAD_INDEX = None,
         force: bool = None,
-    ) -> fgb.Graph:
+    ) -> Graph:
         """label a filter pad
 
         :param label: name of the new label. Square brackets are optional.
@@ -330,11 +336,11 @@ class FilterGraphObject(ABC):
 
     def stack(
         self,
-        *others: tuple[fgb.abc.FilterGraphObject | str],
+        *others: tuple[FilterGraphObject | str],
         auto_link: bool | int = False,
         sws_flags_policy: Literal["first", "last"] | int | None = None,
         inplace: bool = False,
-    ) -> fgb.Graph | None:
+    ) -> Graph | None:
         """stack filtergraph objects
 
         :param others: other filtergraphs to be stacked under in the order
@@ -375,7 +381,7 @@ class FilterGraphObject(ABC):
     @abstractmethod
     def connect(
         self,
-        right: fgb.abc.FilterGraphObject | str,
+        right: FilterGraphObject | str,
         from_left: PAD_INDEX | str | list[PAD_INDEX | str],
         to_right: PAD_INDEX | str | list[PAD_INDEX | str],
         *,
@@ -384,7 +390,7 @@ class FilterGraphObject(ABC):
         chain_siso: bool = True,
         sws_flags_policy: Literal["first", "last"] | int | None = None,
         inplace: bool = False,
-    ) -> fgb.Graph | fgb.Chain | None:
+    ) -> Graph | Chain | None:
         """append another filtergraph object and make downstream connections
 
         :param right: receiving filtergraph object
@@ -422,7 +428,7 @@ class FilterGraphObject(ABC):
     @abstractmethod
     def rconnect(
         self,
-        left: fgb.abc.FilterGraphObject | str,
+        left: FilterGraphObject | str,
         from_left: PAD_INDEX | str | list[PAD_INDEX | str],
         to_right: PAD_INDEX | str | list[PAD_INDEX | str],
         *,
@@ -430,7 +436,7 @@ class FilterGraphObject(ABC):
         to_left: PAD_INDEX | str | list[PAD_INDEX | str] | None = None,
         chain_siso: bool = True,
         sws_flags_policy: Literal["first", "last"] | int | None = None,
-    ) -> fgb.Graph | fgb.Chain | None:
+    ) -> Graph | Chain | None:
         """append another filtergraph object and make upstream connections
 
         :param left: transmitting filtergraph object
@@ -465,7 +471,7 @@ class FilterGraphObject(ABC):
 
     def join(
         self,
-        right: fgb.abc.FilterGraphObject | str,
+        right: FilterGraphObject | str,
         how: JOIN_HOW | None = None,
         n_links: int | Literal["all"] | None = None,
         *,
@@ -474,7 +480,7 @@ class FilterGraphObject(ABC):
         chain_siso: bool = True,
         sws_flags_policy: Literal["first", "last"] | int | None = None,
         inplace: bool = False,
-    ) -> fgb.Graph | fgb.Chain:
+    ) -> Graph | Chain:
         """filtergraph auto-connector
 
         :param right: receiving filtergraph object
@@ -539,7 +545,7 @@ class FilterGraphObject(ABC):
 
     def rjoin(
         self,
-        left: fgb.abc.FilterGraphObject | str,
+        left: FilterGraphObject | str,
         *,
         how: JOIN_HOW | None = None,
         n_links: int | Literal["all"] | None = None,
@@ -547,7 +553,7 @@ class FilterGraphObject(ABC):
         unlabeled_only: bool = False,
         chain_siso: bool = True,
         sws_flags_policy: Literal["first", "last"] | int | None = None,
-    ) -> fgb.Graph | fgb.Chain:
+    ) -> Graph | Chain:
         """filtergraph auto-connector
 
         :param left: feeding filtergraph object
@@ -670,14 +676,14 @@ class FilterGraphObject(ABC):
     @abstractmethod
     def attach(
         self,
-        right: fgb.abc.FilterGraphObject | str | list[str | tuple[PAD_INDEX, str]],
+        right: FilterGraphObject | str | list[str | tuple[PAD_INDEX, str]],
         left_on: PAD_INDEX | str | list[PAD_INDEX | str | None] | None = None,
         right_on: PAD_INDEX | str | list[PAD_INDEX | str | None] | None = None,
         *,
         chainable_only: bool | Literal["left", "right", "auto"] = "auto",
         chain_siso: bool = True,
         inplace: bool = False,
-    ) -> fgb.Chain | fgb.Graph:
+    ) -> Chain | Graph:
         """attach filter, chain, graph, or labels to available output pads
 
         :param right: output filtergraph or labels. If :code:`str`, the expression
@@ -709,13 +715,13 @@ class FilterGraphObject(ABC):
     @abstractmethod
     def rattach(
         self,
-        left: fgb.abc.FilterGraphObject | str | list[str | tuple[str, PAD_INDEX]],
+        left: FilterGraphObject | str | list[str | tuple[str, PAD_INDEX]],
         left_on: PAD_INDEX | str | list[PAD_INDEX | str | None] | None = None,
         right_on: PAD_INDEX | str | list[PAD_INDEX | str | None] | None = None,
         *,
         chainable_only: bool | Literal["left", "right", "auto"] = "auto",
         chain_siso: bool = True,
-    ) -> fgb.Chain | fgb.Graph:
+    ) -> Chain | Graph:
         """attach filter, chain, graph, or labels to available input pads
 
         :param left: input filtergraph or labels. If :code:`str`, the expression
@@ -774,29 +780,29 @@ class FilterGraphObject(ABC):
 
     # Filtergraph math operators
 
-    def __add__(self, other: FilterGraphObject | str) -> fgb.Chain | fgb.Graph:
+    def __add__(self, other: FilterGraphObject | str) -> Chain | Graph:
         return self.join(other)
 
-    def __radd__(self, other: FilterGraphObject | str) -> fgb.Chain | fgb.Graph:
+    def __radd__(self, other: FilterGraphObject | str) -> Chain | Graph:
         return fgb.as_filtergraph_object(other).join(self)
 
-    def __mul__(self, __n: int) -> fgb.Graph:
+    def __mul__(self, __n: int) -> Graph:
         """duplicate-n-stack"""
         if not isinstance(__n, int):
             return NotImplemented
         return fgb.stack(*((self,) * __n))
 
-    def __rmul__(self, __n: int) -> fgb.Graph:
+    def __rmul__(self, __n: int) -> Graph:
         """duplicate-n-stack"""
         if not isinstance(__n, int):
             return NotImplemented
         return fgb.stack(*((self,) * __n))
 
-    def __or__(self, other: FilterGraphObject | str) -> fgb.Graph:
+    def __or__(self, other: FilterGraphObject | str) -> Graph:
         """stack"""
         return self.stack(other)
 
-    def __ror__(self, other: FilterGraphObject | str) -> fgb.Graph:
+    def __ror__(self, other: FilterGraphObject | str) -> Graph:
         """stack"""
         return fgb.stack(other, self)
 
@@ -808,7 +814,7 @@ class FilterGraphObject(ABC):
             | tuple[FilterGraphObject, PAD_INDEX | str]
             | tuple[FilterGraphObject, PAD_INDEX | str | None, PAD_INDEX | str]
         ),
-    ) -> fgb.Graph:
+    ) -> Graph:
         """make one-to-one attachment
 
         self >> other|label
@@ -843,7 +849,7 @@ class FilterGraphObject(ABC):
             | tuple[PAD_INDEX | str, FilterGraphObject]
             | tuple[PAD_INDEX | str, PAD_INDEX | str, FilterGraphObject]
         ),
-    ) -> fgb.Graph:
+    ) -> Graph:
         """make one-to-one connections
         other|label >> self
         (other|label, index) >> self
@@ -1024,10 +1030,10 @@ class FilterGraphObject(ABC):
 
     def _attach(
         self,
-        right: list[fgb.Filter | fgb.Chain | str],
+        right: list[Filter | Chain | str],
         left_on: list[PAD_INDEX],
         right_on: list[PAD_INDEX | None],
-    ) -> fgb.Chain | fgb.Graph:
+    ) -> Chain | Graph:
         """helper function attach other filtergraph to this graph
 
         :param right: list of filter/chain objects or pad label strings
@@ -1055,10 +1061,10 @@ class FilterGraphObject(ABC):
 
     def _rattach(
         self,
-        left: list[fgb.Filter | fgb.Chain | str],
+        left: list[Filter | Chain | str],
         left_on: list[PAD_INDEX | None],
         right_on: list[PAD_INDEX],
-    ) -> fgb.Chain | fgb.Graph:
+    ) -> Chain | Graph:
         """helper function attach other filtergraph to this graph
 
         :param right: list of filter/chain objects or pad label strings

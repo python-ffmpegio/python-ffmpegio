@@ -1,10 +1,19 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from .. import filtergraph as fgb
 from . import utils as filter_utils
+from .abc import FilterGraphObject
+from .exceptions import FiltergraphInvalidExpression
+
+if TYPE_CHECKING:
+    from .chains import Chain
+    from .filters import Filter
+    from .graphs import Graph
 
 
-def as_filter(filter_spec: str | fgb.abc.FilterGraphObject) -> fgb.Filter:
+def as_filter(filter_spec: str | FilterGraphObject) -> Filter:
     """convert the input to a filter
 
     :param filter_spec: filtergraph expression or object.
@@ -24,12 +33,10 @@ def as_filter(filter_spec: str | fgb.abc.FilterGraphObject) -> fgb.Filter:
             else fgb.Filter(filter_spec)
         )
     except Exception as e:
-        raise fgb.FiltergraphInvalidExpression from e
+        raise FiltergraphInvalidExpression from e
 
 
-def as_filterchain(
-    filter_specs: str | fgb.abc.FilterGraphObject, copy: bool = False
-) -> fgb.Chain:
+def as_filterchain(filter_specs: str | FilterGraphObject, copy: bool = False) -> Chain:
     """Convert the input to a filter chain
 
     :param filter_spec: filtergraph expression or object.
@@ -50,9 +57,7 @@ def as_filterchain(
     )
 
 
-def as_filtergraph(
-    filter_specs: str | fgb.abc.FilterGraphObject, copy: bool = False
-) -> fgb.Graph:
+def as_filtergraph(filter_specs: str | FilterGraphObject, copy: bool = False) -> Graph:
     """Convert the input to a filter graph
 
     :param filter_spec: filtergraph expression or object.
@@ -71,8 +76,8 @@ def as_filtergraph(
 
 
 def as_filtergraph_object(
-    filter_specs: str | fgb.abc.FilterGraphObject, copy: bool = False
-) -> fgb.abc.FilterGraphObject:
+    filter_specs: str | FilterGraphObject, copy: bool = False
+) -> FilterGraphObject:
     """Convert the input to a filter graph object
 
     :param filter_spec: filtergraph expression or object.
@@ -94,7 +99,7 @@ def as_filtergraph_object(
     try:
         specs, links, sws_flags = filter_utils.parse_graph(filter_specs, False)
     except Exception as e:
-        raise fgb.FiltergraphInvalidExpression from e
+        raise FiltergraphInvalidExpression from e
 
     return (
         fgb.Graph(specs, links, sws_flags)
@@ -106,10 +111,10 @@ def as_filtergraph_object(
 
 
 def as_filtergraph_object_like(
-    filter_specs: str | fgb.abc.FilterGraphObject,
-    like: fgb.abc.FilterGraphObject,
+    filter_specs: str | FilterGraphObject,
+    like: FilterGraphObject,
     copy: bool = False,
-) -> fgb.abc.FilterGraphObject:
+) -> FilterGraphObject:
     """Try to convert input filtergraph spec to match the type of like object
 
     :param filter_spec: filtergraph expression or object.
@@ -128,8 +133,8 @@ def as_filtergraph_object_like(
 
 
 def atleast_filterchain(
-    filter_specs: str | fgb.abc.FilterGraphObject, copy: bool = False
-) -> fgb.Chain | fgb.Graph:
+    filter_specs: str | FilterGraphObject, copy: bool = False
+) -> Chain | Graph:
     """Convert the input to a filter graph object
 
     :param filter_spec: filtergraph expression or object.

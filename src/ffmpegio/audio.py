@@ -8,7 +8,6 @@ import warnings
 from .analyze import AudioLog
 
 from . import analyze, configure
-from . import filtergraph as fgb
 from ._typing import Any, ProgressCallable, RawDataBlob, Literal
 from .configure import (
     FFmpegInputOptionTuple,
@@ -28,7 +27,7 @@ __all__ = ["create", "read", "write", "filter", "detect"]
 
 
 def create(
-    expr: str | fgb.abc.FilterGraphObject,
+    expr: str | FilterGraphObject,
     *args,
     squeeze: bool = True,
     progress: ProgressCallable | None = None,

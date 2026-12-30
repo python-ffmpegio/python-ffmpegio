@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections import UserList
 from collections.abc import Callable, Generator, Iterable, Sequence
 from typing import Literal
+from typing import TYPE_CHECKING
 
 from .. import filtergraph as fgb
 from . import abc
@@ -14,7 +15,10 @@ from .exceptions import (
     FiltergraphInvalidExpression,
     FiltergraphInvalidIndex,
 )
-from .typing import PAD_INDEX
+if TYPE_CHECKING:
+    from .filters import Filter
+    from .graphs import Graph
+    from .typing import PAD_INDEX
 
 __all__ = ["Chain"]
 
@@ -37,7 +41,7 @@ class Chain(abc.FilterGraphObject, UserList):
 
     def __init__(
         self,
-        filter_specs: str | abc.FilterGraphObject | Iterable[str | fgb.Filter] = None,
+        filter_specs: str | abc.FilterGraphObject | Iterable[str | Filter] = None,
     ):
         """FFmpeg filterchain
 
@@ -123,9 +127,7 @@ class Chain(abc.FilterGraphObject, UserList):
     Output pads: ({self.get_num_outputs()}): {", ".join((str(id) for id, *_ in self.iter_output_pads()))}
 """
 
-    def __getitem__(
-        self, key: int | slice | tuple[int | slice, int | slice]
-    ) -> fgb.Filter:
+    def __getitem__(self, key: int | slice | tuple[int | slice, int | slice]) -> Filter:
         if not isinstance(key, (int, slice)):
             i, key = key
             if i != 0:
@@ -218,7 +220,7 @@ class Chain(abc.FilterGraphObject, UserList):
     def append(self, item):
         return UserList.append(self, as_filter(item))
 
-    def extend(self, other: Chain | Sequence[fgb.Filter | str]):
+    def extend(self, other: Chain | Sequence[Filter | str]):
         return UserList.extend(self, [as_filter(f) for f in other])
 
     def insert(self, i, item):
@@ -273,7 +275,7 @@ class Chain(abc.FilterGraphObject, UserList):
         chainable_first: bool,
         include_connected: bool,
         chainable_only: bool,
-    ) -> Generator[tuple[PAD_INDEX, fgb.Filter, bool]]:
+    ) -> Generator[tuple[PAD_INDEX, Filter, bool]]:
         """Iterate over input pads of the filters on the filterchain
 
         :param filters: list of filters to iterate
@@ -353,7 +355,7 @@ class Chain(abc.FilterGraphObject, UserList):
         unlabeled_only: bool = False,
         chainable_only: bool = False,
         full_pad_index: bool = False,
-    ) -> Generator[tuple[PAD_INDEX, fgb.Filter, PAD_INDEX | None]]:
+    ) -> Generator[tuple[PAD_INDEX, Filter, PAD_INDEX | None]]:
 
         for index, filter_obj, other_index in self._iter_pads(
             fgb.Filter.iter_input_pads,
@@ -391,7 +393,7 @@ class Chain(abc.FilterGraphObject, UserList):
         unlabeled_only: bool = False,
         chainable_only: bool = False,
         full_pad_index: bool = False,
-    ) -> Generator[tuple[PAD_INDEX, fgb.Filter, PAD_INDEX | None]]:
+    ) -> Generator[tuple[PAD_INDEX, Filter, PAD_INDEX | None]]:
 
         for index, filter_obj, other_index in self._iter_pads(
             fgb.Filter.iter_output_pads,
@@ -427,7 +429,7 @@ class Chain(abc.FilterGraphObject, UserList):
         chain_siso: bool = True,
         sws_flags_policy: Literal["first", "last"] | int | None = None,
         inplace: bool = False,
-    ) -> fgb.Graph | Chain | None:
+    ) -> Graph | Chain | None:
 
         return self._connect(
             fgb.Graph.connect,
@@ -451,7 +453,7 @@ class Chain(abc.FilterGraphObject, UserList):
         to_left: PAD_INDEX | str | list[PAD_INDEX | str] | None = None,
         chain_siso: bool = True,
         sws_flags_policy: Literal["first", "last"] | int | None = None,
-    ) -> fgb.Graph | Chain | None:
+    ) -> Graph | Chain | None:
 
         return self._connect(
             fgb.Graph.rconnect,
@@ -466,7 +468,7 @@ class Chain(abc.FilterGraphObject, UserList):
 
     def _connect(
         self,
-        graph_connect,  # fgb.Graph.connect or fgb.Graph.rconnect
+        graph_connect,  # Graph.connect or Graph.rconnect
         other: abc.FilterGraphObject,
         from_left: PAD_INDEX | str | list[PAD_INDEX | str],
         to_right: PAD_INDEX | str | list[PAD_INDEX | str],
@@ -475,7 +477,7 @@ class Chain(abc.FilterGraphObject, UserList):
         chain_siso: bool,
         sws_flags_policy: Literal["first", "last"] | int | None,
         inplace: bool,
-    ) -> fgb.Graph | Chain | None:
+    ) -> Graph | Chain | None:
         """helper for connect and rconnect"""
 
         fg = graph_connect(
@@ -517,7 +519,7 @@ class Chain(abc.FilterGraphObject, UserList):
         chainable_only: bool | Literal["left", "right", "auto"] = "auto",
         chain_siso: bool = True,
         inplace: bool = False,
-    ) -> Chain | fgb.Graph:
+    ) -> Chain | Graph:
 
         if chainable_only == "auto":
             chainable_only = True
@@ -552,7 +554,7 @@ class Chain(abc.FilterGraphObject, UserList):
         *,
         chainable_only: bool | Literal["left", "right", "auto"] = "auto",
         chain_siso: bool = True,
-    ) -> Chain | fgb.Graph:
+    ) -> Chain | Graph:
 
         if chainable_only == "auto":
             chainable_only = True

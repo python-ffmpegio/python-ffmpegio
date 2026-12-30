@@ -1,16 +1,25 @@
 from __future__ import annotations
 
-from .. import filtergraph as fgb
-from .typing import JOIN_HOW, PAD_INDEX, Literal
+from typing import TYPE_CHECKING
+
+from .abc import FilterGraphObject
+from .convert import as_filtergraph_object
+
+if TYPE_CHECKING:
+    from typing import Literal
+
+    from .chains import Chain
+    from .graphs import Graph
+    from .typing import JOIN_HOW, PAD_INDEX
 
 __all__ = ["connect", "join", "stack"]
 
 
 def stack(
-    *fgs: fgb.abc.FilterGraphObject,
+    *fgs: FilterGraphObject,
     auto_link: bool = False,
     sws_flags_policy: Literal["first", "last"] | int | None = None,
-) -> fgb.Graph:
+) -> Graph:
     """stack filtergraph objects
 
     :param fgs: filtergraph objects
@@ -38,14 +47,14 @@ def stack(
 
     """
 
-    return fgb.as_filtergraph_object(fgs[0]).stack(
+    return as_filtergraph_object(fgs[0]).stack(
         *fgs[1:], auto_link=auto_link, sws_flags_policy=sws_flags_policy
     )
 
 
 def connect(
-    left: fgb.abc.FilterGraphObject | str,
-    right: fgb.abc.FilterGraphObject | str,
+    left: FilterGraphObject | str,
+    right: FilterGraphObject | str,
     from_left: PAD_INDEX | str | list[PAD_INDEX | str],
     to_right: PAD_INDEX | str | list[PAD_INDEX | str],
     *,
@@ -53,7 +62,7 @@ def connect(
     to_left: PAD_INDEX | str | list[PAD_INDEX | str] | None = None,
     chain_siso: bool = True,
     sws_flags_policy: Literal["first", "last"] | int | None = None,
-) -> fgb.Graph | fgb.Chain:
+) -> Graph | Chain:
     """connect two filtergraph objects and make explicit connections
 
     :param left: transmitting filtergraph object
@@ -88,7 +97,7 @@ def connect(
 
     """
 
-    return fgb.as_filtergraph_object(left).connect(
+    return as_filtergraph_object(left).connect(
         right,
         from_left,
         to_right,
@@ -100,15 +109,15 @@ def connect(
 
 
 def join(
-    left: fgb.abc.FilterGraphObject | str,
-    right: fgb.abc.FilterGraphObject | str,
+    left: FilterGraphObject | str,
+    right: FilterGraphObject | str,
     how: JOIN_HOW | None = None,
     n_links: int | Literal["all"] | None = None,
     strict: bool = False,
     unlabeled_only: bool = False,
     chain_siso: bool = True,
     sws_flags_policy: Literal["first", "last"] | int | None = None,
-) -> fgb.Graph | fgb.Chain:
+) -> Graph | Chain:
     """filtergraph auto-connector
 
     :param left: transmitting filtergraph object
@@ -142,7 +151,7 @@ def join(
     :return: Graph with the appended filter chains or None if inplace=True.
     """
 
-    return fgb.as_filtergraph_object(left).join(
+    return as_filtergraph_object(left).join(
         right,
         how=how,
         n_links=n_links,

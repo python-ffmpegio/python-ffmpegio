@@ -3,7 +3,6 @@ import warnings
 from fractions import Fraction
 
 from . import analyze, configure
-from . import filtergraph as fgb
 from ._typing import (
     Any,
     DTypeString,
@@ -23,6 +22,7 @@ from .configure import (
     FFmpegOutputUrlNoPipe,
 )
 from .errors import FFmpegioError
+from .filtergraph.abc import FilterGraphObject
 from .std_runners import run_and_return_encoded, run_and_return_raw
 
 __all__ = ["create", "read", "write", "filter", "detect"]
@@ -31,7 +31,7 @@ logger = logging.getLogger("ffmpegio")
 
 
 def create(
-    expr: str | fgb.abc.FilterGraphObject,
+    expr: str | FilterGraphObject,
     *args,
     squeeze: bool = True,
     progress: ProgressCallable | None = None,
@@ -265,7 +265,7 @@ def write(
 
 
 def filter(
-    expr: str | fgb.abc.FilterGraphObject | None,
+    expr: str | FilterGraphObject | None,
     input_rate: Fraction | int,
     input: RawDataBlob,
     *,

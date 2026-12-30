@@ -3,29 +3,33 @@ from __future__ import annotations
 import re
 from collections.abc import Generator, Sequence
 from functools import cached_property, partial
+from typing import TYPE_CHECKING
 
 from .. import filtergraph as fgb
 from ..caps import FilterInfo, filter_info, layouts
 from ..stream_spec import parse_stream_spec
 from . import abc
 from . import utils as filter_utils
-from .convert import as_filterchain
-from .exceptions import *
-from .typing import PAD_INDEX, Literal
+from .convert import as_filter, as_filterchain
+from .exceptions import (
+    FFmpegioError,
+    FiltergraphConversionError,
+    FiltergraphInvalidExpression,
+    FiltergraphInvalidIndex,
+)
+
+if TYPE_CHECKING:
+    from typing import Literal
+
+    from .chains import Chain
+    from .graphs import Graph
+    from .typing import PAD_INDEX
+
 
 __all__ = ["Filter"]
 
 
 class Filter(abc.FilterGraphObject, tuple):
-    """FFmpeg filter definition immutable class
-
-    :param filter_spec: _description_
-    :param filter_id: _description_, defaults to None
-    :param opts: filter option values assigned in the order options are
-        declared
-
-    """
-
     class Error(FFmpegioError):
         pass
 
@@ -548,7 +552,7 @@ class Filter(abc.FilterGraphObject, tuple):
         inpad: PAD_INDEX | Sequence[PAD_INDEX] | None = None,
         outpad: PAD_INDEX | None = None,
         force: bool = False,
-    ) -> fgb.Graph:
+    ) -> Graph:
         """label a filter pad
 
         :param label: name of the new label. Square brackets are optional.
@@ -711,7 +715,8 @@ class Filter(abc.FilterGraphObject, tuple):
         chain_siso: bool = True,
         sws_flags_policy: Literal["first", "last"] | int | None = None,
         inplace: bool = False,
-    ) -> fgb.Graph | fgb.Chain | None:
+    ) -> Graph | Chain | None:
+
         if inplace:
             raise ValueError("Filter object cannot perform connect() with inplace=True")
 
@@ -736,7 +741,7 @@ class Filter(abc.FilterGraphObject, tuple):
         to_left: PAD_INDEX | str | list[PAD_INDEX | str] | None = None,
         chain_siso: bool = True,
         sws_flags_policy: Literal["first", "last"] | int | None = None,
-    ) -> fgb.Graph | fgb.Chain | None:
+    ) -> Graph | Chain | None:
 
         return as_filterchain(self).rconnect(
             left,
@@ -757,7 +762,7 @@ class Filter(abc.FilterGraphObject, tuple):
         chainable_only: bool | Literal["left", "right", "auto"] = "auto",
         chain_siso: bool = True,
         inplace: bool = False,
-    ) -> fgb.Chain | fgb.Graph:
+    ) -> Chain | Graph:
 
         if inplace:
             raise ValueError("Filter object cannot perform connect() with inplace=True")
@@ -780,7 +785,7 @@ class Filter(abc.FilterGraphObject, tuple):
         chainable_only: bool | Literal["left", "right", "auto"] = "auto",
         chain_siso: bool = True,
         inplace: bool = False,
-    ) -> fgb.Chain | fgb.Graph:
+    ) -> Chain | Graph:
 
         return as_filterchain(self).rattach(
             left,
