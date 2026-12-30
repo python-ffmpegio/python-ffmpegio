@@ -1,5 +1,5 @@
 import re
-from typing import Sequence, Union
+from collections.abc import Sequence
 
 
 class FFmpegioError(Exception):
@@ -34,7 +34,7 @@ ERROR_MESSAGES = (
     # ffmpeg_filter.c::configure_input_audio_filter()
     r"Cannot connect audio filter to non audio input",
     # ffmpeg_filter.c::configure_input_filter()
-    r"No decoder for stream #\d+:\d+, filtering impossible"
+    r"No decoder for stream #\d+:\d+, filtering impossible",
     # ffmpeg_filter.c::configure_filtergraph()
     r"Encoder \(codec .+?\) not found for output stream #d+:\d+",
     # ffmpeg_hw.c::hw_device_init_from_string()
@@ -73,7 +73,7 @@ FINAL_ERROR_MESSAGES = (
     # ffmpeg_opt.c::opt_map_channel()
     r"mapchan: invalid input file index: ",
     r"mapchan: invalid input file stream index ",
-    r"mapchan: invalid audio channel #\d+.\d+.\d+"  # +1
+    r"mapchan: invalid audio channel #\d+.\d+.\d+",  #  # +1
     # ffmpeg_opt.c::parse_meta_type()
     r"Invalid metadata specifier ",
     r"Invalid metadata type ",
@@ -143,7 +143,7 @@ FINAL_ERROR_MESSAGES = (
     r"Filtergraph( script?) '.+?' was specified through the .+? option for output stream \d+:\d+, which is fed from a complex filtergraph",  # +1
     # ffmpeg_opt.c::open_output_file()
     r"-to value smaller than -ss; aborting.",
-    r"Output with label '.+?' does not exist in any defined filter graph, or was already used elsewhere"
+    r"Output with label '.+?' does not exist in any defined filter graph, or was already used elsewhere",
     r"Stream #\d+:\d+ is disabled and cannot be mapped",
     r"Cannot map stream #\d+:\d+ - unsupported type",  # +2, [next line] 'If you want them copied, please use -copy_unknown'
     r"Could not open attachment file ",
@@ -191,7 +191,7 @@ FINAL_ERROR_MESSAGES = (
     # ffmpeg.c::process_input_packet()
     r"Error marking filters as finished",
     # ffmpeg.c::init_output_stream_streamcopy()
-    r"-acodec copy and -vol are incompatible \(frames are not decoded\)"
+    r"-acodec copy and -vol are incompatible \(frames are not decoded\)",
     # ffmpeg.c::parse_forced_key_frames()
     r"Could not allocate forced key frames array",
     r"Error initializing the output stream codec context",
@@ -207,7 +207,7 @@ FINAL_ERROR_MESSAGES = (
 # endswith("aborting.")
 
 
-def scan_stderr(logs: Union[str, Sequence[str], None]):
+def scan_stderr(logs: str | Sequence[str] | None) -> str:
     msg = ""
 
     if logs is None:
@@ -228,11 +228,11 @@ def scan_stderr(logs: Union[str, Sequence[str], None]):
             msg = logs[-2]
             if msg == "Error initializing complex filters.":
                 msg = f"{logs[-3]}\n  {msg}"
-        elif msg0 == "To ignore this, add a trailing '?' to the map.":
-            msg = f"{logs[-2]}\n  {msg0}"
-        elif msg0 == "Filtering and streamcopy cannot be used together.":
-            msg = f"{logs[-2]}\n  {msg0}"
-        elif msg0 == "FFmpeg cannot edit existing files in-place.":
+        elif (
+            msg0 == "To ignore this, add a trailing '?' to the map."
+            or msg0 == "Filtering and streamcopy cannot be used together."
+            or msg0 == "FFmpeg cannot edit existing files in-place."
+        ):
             msg = f"{logs[-2]}\n  {msg0}"
         elif msg0 == 'or set a framerate with "-r xxx".':
             msg = "\n  ".join(logs[-3:])
@@ -246,7 +246,9 @@ def scan_stderr(logs: Union[str, Sequence[str], None]):
             err = logs[-2]
             i = -2
             if err.startswith("Error parsing options for output file "):
-                m = re.search(r"^Failed to set value '.+?' for option '(.+?)':", logs[-3])
+                m = re.search(
+                    r"^Failed to set value '.+?' for option '(.+?)':", logs[-3]
+                )
                 if m:
                     i = -4 if m[1] == "target" else -3
                 else:
