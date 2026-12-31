@@ -510,6 +510,16 @@ def _resolve_entries(info_type, entries, default_entries, default_dep_entries=No
     return list(query)
 
 
+class BasicFormatInfoDict(TypedDict):
+    """Returned by :py:func:`format_basic()`"""
+
+    filename: int
+    nb_streams: str
+    format_name: str
+    start_time: float
+    duration: float
+
+
 def format_basic(
     url: str | BinaryIO | memoryview,
     entries: Sequence[str] | None = None,
@@ -518,7 +528,7 @@ def format_basic(
     sp_kwargs: dict[str, Any] | None = None,
     *,
     f: str | None = None,
-) -> dict[str, str | Number | Fraction]:
+) -> BasicFormatInfoDict:
     """Retrieve basic media format info
 
     :param url: URL of the media file/stream
@@ -554,6 +564,14 @@ def format_basic(
     )
 
 
+class BasicStreamInfoDict(TypedDict):
+    """Returned by :py:func:`streams_basic()`"""
+
+    index: int
+    codec_name: str
+    codec_type: str
+
+
 def streams_basic(
     url: str | BinaryIO | memoryview,
     entries: Sequence[str] | None = None,
@@ -563,7 +581,7 @@ def streams_basic(
     stream_spec: str | int | StreamSpecDict | None = None,
     *,
     f: str | None = None,
-) -> list:
+) -> list[BasicStreamInfoDict]:
     """Retrieve basic info of media streams
 
     :param url: URL of the media file/stream
@@ -705,6 +723,20 @@ def video_streams_basic(
     )
 
 
+class AudioStreamInfoDict(TypedDict):
+    """Returned by :py:func:`audio_streams_basic()`"""
+
+    index: int
+    codec_name: str
+    sample_fmt: str
+    sample_rate: int
+    channels: int
+    channel_layout: str
+    start_time: float
+    duration: float
+    nb_samples: int
+
+
 def audio_streams_basic(
     url: str | BinaryIO | memoryview,
     index: int | None = None,
@@ -714,7 +746,7 @@ def audio_streams_basic(
     sp_kwargs: dict[str, Any] | None = None,
     *,
     f: str | None = None,
-) -> list[dict[str, str | Number | Fraction]]:
+) -> list[AudioStreamInfoDict]:
     """Retrieve basic info of audio streams
 
     :param url: URL of the media file/stream
