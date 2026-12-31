@@ -29,6 +29,7 @@ class StreamSpecDict_Options(TypedDict):
     group_index: NotRequired[int]
     group_id: NotRequired[int]
     stream_id: NotRequired[int]
+    dispositions: NotRequired[list[str]]
 
 
 class StreamSpecDict_Index(StreamSpecDict_Options):
@@ -170,6 +171,9 @@ def parse_stream_spec(spec: str | int) -> StreamSpecDict:
             elif spec == "p":
                 out["program_id"] = get_id(i, "program_id")
                 i += 2
+            elif spec == "disp":
+                out["dispositions"] = spec_parts[i + 1].split("+")
+                i += 2
             else:
                 # final primary specifier
                 if spec.startswith("#"):
@@ -229,6 +233,7 @@ def stream_spec(
     stream_id: int | None = None,
     tag: str | tuple[str, str] | None = None,
     usable: bool | None = None,
+    dispositions: Sequence[str] | None = None,
     *,
     no_join: bool = False,
 ) -> str:
@@ -263,6 +268,7 @@ def stream_spec(
     :param usable: streams with usable configuration, the codec must be defined
         and the essential information such as video dimension or audio sample rate
         must be present, defaults to :code:`None` 
+    :param dispositions: a sequence of dispositions to match, defaults to :code:`None` .
     :param filter_output: True to append "out" to stream type, defaults to False
     :param no_join: True to return list of stream specifier elements, defaults to False
     :return: stream specifier string or empty string if all arguments are None
@@ -303,6 +309,8 @@ def stream_spec(
         spec.append(f"m:{tag}" if isinstance(tag, str) else f"m:{tag[0]}:{tag[1]}")
     elif usable is not None and usable:
         spec.append("u")
+    elif dispositions is not None:
+        spec.append(f"disp:{'+'.join(dispositions)}")
 
     return spec if no_join else ":".join(spec)
 
