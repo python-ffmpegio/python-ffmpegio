@@ -10,6 +10,7 @@ from .configure import (
     FFmpegNoPipeInputOptionTuple,
     FFmpegNoPipeOutputOptionTuple,
     FFmpegOutputUrlNoPipe,
+    FFmpegOutputOptionTuple,
 )
 from .errors import FFmpegioError
 from .filtergraph.abc import FilterGraphObject
@@ -153,9 +154,9 @@ def read(
 
 def write(
     url: (
-        FFmpegInputUrlComposite
-        | FFmpegInputOptionTuple
-        | list[FFmpegInputUrlComposite | FFmpegInputOptionTuple]
+        FFmpegOutputUrlComposite
+        | FFmpegOutputOptionTuple
+        | list[FFmpegOutputUrlComposite | FFmpegOutputOptionTuple]
     ),
     data: RawDataBlob,
     *,

@@ -20,6 +20,8 @@ from .configure import (
     FFmpegNoPipeInputOptionTuple,
     FFmpegNoPipeOutputOptionTuple,
     FFmpegOutputUrlNoPipe,
+    FFmpegOutputUrlComposite,
+    FFmpegOutputOptionTuple
 )
 from .errors import FFmpegioError
 from .filtergraph.abc import FilterGraphObject
@@ -190,9 +192,9 @@ def read(
 
 def write(
     url: (
-        FFmpegInputUrlComposite
-        | FFmpegInputOptionTuple
-        | list[FFmpegInputUrlComposite | FFmpegInputOptionTuple]
+        FFmpegOutputUrlComposite
+        | FFmpegOutputOptionTuple
+        | list[FFmpegOutputUrlComposite | FFmpegOutputOptionTuple]
     ),
     rate_in: Fraction | int,
     data: RawDataBlob,

@@ -16,6 +16,8 @@ from .configure import (
     FFmpegNoPipeInputOptionTuple,
     FFmpegNoPipeOutputOptionTuple,
     FFmpegOutputUrlNoPipe,
+    FFmpegOutputUrlComposite,
+    FFmpegOutputOptionTuple,
 )
 from .errors import FFmpegioError
 from .filtergraph.abc import FilterGraphObject
