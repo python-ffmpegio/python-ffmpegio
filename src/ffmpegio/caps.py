@@ -6,10 +6,10 @@ import fractions
 import logging
 import re
 import subprocess as sp
-from collections import namedtuple
 from fractions import Fraction
 from functools import cache, partial
 from itertools import pairwise
+from typing import NamedTuple, TypedDict
 
 from .errors import FFmpegError, FFmpegioError
 from .path import ffmpeg as _ffmpeg
@@ -139,7 +139,7 @@ def options(
     name_only: bool = False,
     return_desc: bool = False,
 ) -> dict[str, str]:
-    """get FFmpeg command options
+    """get command options
 
     :param type: specify option type to return, defaults to :code:`None`
     :param name_only: True to only return option names, defaults to False
@@ -177,13 +177,42 @@ def options(
     )
 
 
-# fmt:off
-FilterSummary = namedtuple(
-    "FilterSummary",
-    ["description", "input", "num_inputs", "output", "num_outputs",
-        "timeline_support", "slice_threading", "command_support"],
-)
-# fmt:on
+class FilterSummary(NamedTuple):
+    """Returned by :py:func:`filters()`"""
+
+    description: str
+    """Description"""
+
+    input: Literal["audio", "video", "dynamic", "none"]
+    """Media type of input pads. 
+    
+    * :code:`"audio"` - audio streams 
+    * :code:`"video"` - video streams
+    * :code:`"dynamic"` - variable-length inputs
+    * :code:`"none"` - no input pad"""
+
+    num_inputs: int | None
+    """number of input pads, :code:`None` if variable."""
+
+    output: Literal["audio", "video", "dynamic", "none"]
+    """Media type of output pads. 
+    
+    * :code:`"audio"` - audio streams 
+    * :code:`"video"` - video streams
+    * :code:`"dynamic"` - variable-length inputs
+    * :code:`"none"` - no output pad"""
+
+    num_outputs: int | None
+    """number of output pads, :code:`None` if variable."""
+
+    timeline_support: bool
+    """:code:`True` if the filter supports `timeline editing <https://ffmpeg.org/ffmpeg-filters.html#Timeline-editing>`_"""
+
+    slice_threading: bool
+    """:code:`True` if the filter supports per-slice multi-threading"""
+
+    command_support: bool
+    """:code:`True` if the filter supports `runtime commands <https://ffmpeg.org/ffmpeg-filters.html#Changing-options-at-runtime-with-a-command>`_"""
 
 
 @cache
@@ -257,8 +286,31 @@ def filters(
     return data
 
 
+class CodecSummaryDict(TypedDict):
+    """Returned by :py:func:`codecs()`"""
+
+    type: Literal["audio", "video", "subtitle"]
+    """Stream media type"""
+    description: str
+    """Short description of the codec"""
+    can_decode: bool
+    """:code:`True` if decodable"""
+    decoders: list[str]
+    """List of compatible decoders"""
+    can_encode: bool
+    """:code:`True` if encodable"""
+    encoders: list[str]
+    """List of compatible encoders"""
+    intra_frame_only: bool
+    """:code:`True` if codec only uses intra-frame coding"""
+    is_lossy: bool
+    """:code:`True` if codec can do lossy compression"""
+    is_lossless: bool
+    """:code:`True` if codec can do lossless compression"""
+
+
 @cache
-def _parse_codecs() -> dict:
+def _parse_codecs() -> CodecSummaryDict:
     """get codecs
 
     :param type: Specify to list only decoder or encoder, defaults to :code:`None`
@@ -310,7 +362,7 @@ def _parse_codecs() -> dict:
 def codecs(
     codec_type: Literal["decoder", "encoder"] | None = None,
     stream_type: Literal["audio", "video", "subtitle"] | None = None,
-) -> dict:
+) -> dict[str, CodecSummaryDict]:
     """get summary information of codecs
 
     :param codec_type: Specify to list only decoder or encoder, defaults to :code:`None`
@@ -335,7 +387,28 @@ def codecs(
     return {k: v for k, v in data.items() if pick(v)}
 
 
-def encoders(stream_type: Literal["audio", "video", "subtitle"] | None = None) -> dict:
+class EncoderSummaryDict(TypedDict):
+    """Returned by :py:func:`encoders()`"""
+
+    type: Literal["audio", "video", "subtitle"]
+    """Stream media type"""
+    description: str
+    """Short description of the coder"""
+    frame_mt: bool
+    """:code:`True` if employs frame-level multithreading"""
+    slice_mt: bool
+    """:code:`True` if employs slice-level multithreading"""
+    experimental: bool
+    """:code:`True` if experimental encoder"""
+    draw_horiz_band: bool
+    """:code:`True` if supports draw_horiz_band"""
+    directRendering: bool
+    """:code:`True` if supports direct encoding method 1"""
+
+
+def encoders(
+    stream_type: Literal["audio", "video", "subtitle"] | None = None,
+) -> dict[str, EncoderSummaryDict]:
     """get summary of encoders
 
     :param stream_type: specify stream type, defaults to :code:`None`
@@ -349,6 +422,28 @@ def encoders(stream_type: Literal["audio", "video", "subtitle"] | None = None) -
     return data
 
 
+class DecoderSummaryDict(TypedDict):
+    """Returned by :py:func:`decoders()`"""
+
+    type: Literal["audio", "video", "subtitle"]
+    """Stream type"""
+    description: str
+    """Short description of the coder"""
+    frame_mt: bool
+    """:code:`True` if employs frame-level multithreading"""
+    slice_mt: bool
+    """:code:`True` if employs slice-level multithreading"""
+    experimental: bool
+    """:code:`True` if experimental encoder"""
+    draw_horiz_band: bool
+    """:code:`True` if supports draw_horiz_band"""
+    directRendering: bool
+    """:code:`True` if supports direct encoding method 1"""
+
+
+def decoders(
+    stream_type: Literal["audio", "video", "subtitle"] | None = None,
+) -> dict[str, DecoderSummaryDict]:
     """get summary of decoders
 
     :param stream_type: specify stream type, defaults to :code:`None`
@@ -389,7 +484,22 @@ def _parse_coders(codec_type):
 #    * /
 
 
-def formats(return_names_only: bool = False) -> list[str] | dict[str, dict]:
+class FormatSummaryDict(TypedDict):
+    """Returned by :py:func:`formats()`, :py:func:`devices()`, :py:func:`muxers()`, and :py:func:`demuxers()`"""
+
+    description: str
+    """Short description of the format/device"""
+    can_demux: bool
+    """:code:`True` if supports inputs of this format/device"""
+    can_mux: bool
+    """:code:`True` if support outputs of this format/device"""
+    is_device: bool
+    """:code:`True` if format is a device"""
+
+
+def formats(
+    return_names_only: bool = False,
+) -> dict[str, FormatSummaryDict] | list[str]:
     """get formats
 
     :param return_names_only: True to return a list of format names, defaults to False
@@ -409,7 +519,7 @@ def formats(return_names_only: bool = False) -> list[str] | dict[str, dict]:
 def devices(
     source_or_sink: Literal["source", "sink"] | None = None,
     return_names_only: bool = False,
-) -> list[str] | dict[str, dict]:
+) -> dict[str, FormatSummaryDict] | list[str]:
     """get devices
 
     :param source_or_sink: specify source or sink type, defaults to :code:`None`  to return both
@@ -443,7 +553,7 @@ def devices(
 
 def muxers(
     include_devices: bool = False, return_names_only: bool = False
-) -> list[str] | dict[str, dict]:
+) -> list[str] | dict[str, FormatSummaryDict]:
     """get muxers
 
     :param include_devices: True to include input devices, defaults to False
@@ -466,7 +576,7 @@ def muxers(
 
 def demuxers(
     include_devices: bool = False, return_names_only: bool = False
-) -> list[str] | dict[str, dict]:
+) -> list[str] | dict[str, FormatSummaryDict]:
     """get demuxers
 
     :param include_devices: True to include input devices, defaults to False
@@ -563,8 +673,25 @@ def protocols() -> dict[str, dict]:
 #   // according to fftools/comdutils.c show_pix_fmts()
 
 
+class PixFmtInfoDict(TypedDict):
+    nb_components: int
+    """Number of color components"""
+    bits_per_pixel: int
+    """Number of bits per pixel"""
+    input: bool
+    """:code:`True` if can be used as an input option"""
+    output: bool
+    """:code:`True` if can be used as an output option"""
+    hw_accel: bool
+    """:code:`True` if supported by hardware accelerators"""
+    paletted: bool
+    """:code:`True` if uses paletted colors"""
+    bitstream: bool
+    """:code:`True` if can be used with bistreams"""
+
+
 @cache
-def pix_fmts() -> dict[str, dict]:
+def pix_fmts() -> dict[str, PixFmtInfoDict]:
     """get supported pixel formats
 
     :return: list of supported pixel formats
@@ -657,8 +784,21 @@ def colors() -> dict[str, str]:
     }
 
 
+class DemuxerInfoDict(TypedDict):
+    """Returned by :py:func:`demuxer_info()`"""
+
+    names: list[str]
+    """List of compatible short names"""
+    long_name: str
+    """Common long name"""
+    extensions: list[str]
+    """List of associated common extensions (w/out :code:`'.'`)"""
+    options: str
+    """Unparsed string, listing supported options (TODO)"""
+
+
 @cache
-def demuxer_info(name: str) -> dict:
+def demuxer_info(name: str) -> DemuxerInfoDict:
     """get detailed info of a media demuxer
 
     :return: demuxer features
@@ -683,9 +823,29 @@ def demuxer_info(name: str) -> dict:
     }
 
 
+class MuxerInfoDict(TypedDict):
+    """Returned by :py:func:`muxer_info()`"""
+
+    names: list[str]
+    """List of compatible short names"""
+    long_name: str
+    """Common long name"""
+    extensions: list[str]
+    """List of associated common extensions (w/out :code:'.')"""
+    mime_types: list[str]
+    """List of associated MIME types"""
+    video_codecs: list[str]
+    """List of supported video codecs"""
+    audio_codecs: list[str]
+    """List of supported audio codecs"""
+    subtitle_codecs: list[str]
+    """List of supported subtitle codecs"""
+    options: str
+    """Unparsed string, listing supported options (TODO)"""
+
 
 @cache
-def muxer_info(name: str) -> dict:
+def muxer_info(name: str) -> MuxerInfoDict:
     """get detailed info of a media muxer
 
     :return: muxer features
@@ -715,8 +875,35 @@ def muxer_info(name: str) -> dict:
     }
 
 
+class EncoderInfoDict(TypedDict):
+    """Returned by :py:func:`encoder_info()`"""
+
+    name: list[str]
+    """Short names"""
+    long_name: str
+    """Long name"""
+    capabilities: list[str]
+    """List of supported capabilities"""
+    threading: list[str]
+    """List of threading capabilities"""
+    supported_hwdevices: list[str]
+    """List of supported hardware accelerators"""
+    supported_framerates: list[Fraction]
+    """List of supported video frame rates"""
+    supported_pix_fmts: list[str]
+    """List of supported video pixel formats"""
+    supported_sample_rates: list[int]
+    """List of supported audio sample rates"""
+    supported_sample_fmts: list[str]
+    """List of supported audio sample formats"""
+    supported_layouts: list[str]
+    """List of supported audio channel layouts"""
+    options: str
+    """Unparsed string, listing supported options"""
+
+
 @cache
-def encoder_info(name: str) -> dict:
+def encoder_info(name: str) -> EncoderInfoDict:
     """get detailed info of an encoder
 
     :param name: encoder name
@@ -725,8 +912,35 @@ def encoder_info(name: str) -> dict:
     return _parse_codec_info(name, True)
 
 
+class DecoderInfoDict(TypedDict):
+    """Returned by :py:func:`decoder_info()`"""
+
+    name: list[str]
+    """Short names"""
+    long_name: str
+    """Long name"""
+    capabilities: list[str]
+    """List of supported capabilities"""
+    threading: list[str]
+    """List of threading capabilities"""
+    supported_hwdevices: list[str]
+    """List of supported hardware accelerators"""
+    supported_framerates: list[Fraction]
+    """List of supported video frame rates"""
+    supported_pix_fmts: list[str]
+    """List of supported video pixel formats"""
+    supported_sample_rates: list[int]
+    """List of supported audio sample rates"""
+    supported_sample_fmts: list[str]
+    """List of supported audio sample formats"""
+    supported_layouts: list[str]
+    """List of supported audio channel layouts"""
+    options: str
+    """Unparsed string, listing supported options (TODO)"""
+
+
 @cache
-def decoder_info(name: str) -> dict:
+def decoder_info(name: str) -> DecoderInfoDict:
     """get detailed info of a decoder
 
     :param name: decoder name
@@ -784,21 +998,6 @@ def _parse_codec_info(name: str, encoder: bool) -> dict:
     }
 
 
-# fmt: off
-FilterInfo = namedtuple(
-    "FilterInfo",
-    [ "name", "description", "threading", "inputs", "outputs",
-      "options", "extra_options", "timeline_support",
-    ],
-)
-FilterOption = namedtuple(
-    "FilterOption",
-    ["name", "aliases", "type", "multiple", "help", "ranges", "constants", "default", 
-     "video", "audio", "runtime"],
-)
-# fmt:on
-
-
 def _get_filter_pad_info(line: str) -> list[dict[str, str]] | None:
     if line.startswith("        dynamic"):
         return None
@@ -838,6 +1037,55 @@ def _get_filter_option_constant(
     else:
         name, intval = m[1].rsplit(maxsplit=1)
         return (name, int(intval)), desc
+
+
+class FilterOption(NamedTuple):
+    """Used for the elements of :py:attr:`FilterInfo.options` and :py:attr:`FilterInfo.extra_options`"""
+
+    name: str
+    """option name"""
+
+    aliases: list[str]
+    """option name aliases"""
+
+    type: Literal[
+        "string",
+        "boolean",
+        "int",
+        "int64",
+        "uint64",
+        "float",
+        "double",
+        "rational",
+        "flags",
+    ]
+    """option data type"""
+
+    multiple: bool
+    """:code:`True` if multiple value assignable via :code:`|`-separated list"""
+
+    help: str
+    """option description"""
+
+    ranges: tuple[int | float | Fraction, int | float | Fraction] | None
+    """valid range of the option value"""
+
+    constants: dict[str | int, str] | None
+    """dict of acceptable values. Keys are allowed option values and dict values
+    are descriptions of the constants"""
+
+    default: str | bool | int | float | Fraction | None
+    """default option value"""
+
+    video: bool
+    """:code:`True` if affecting video stream
+    """
+    audio: bool
+    """:code:`True` if affecting audio stream
+    """
+    runtime: bool
+    """:code:`True` if modifiable during runtime
+    """
 
 
 def _get_filter_option(block: str, name: str) -> FilterOption:
@@ -954,6 +1202,36 @@ def _get_filter_options(block: str) -> tuple[str, list[FilterOption]]:
     return name, opts
 
 
+class FilterInfoPadDict(TypedDict):
+    """Input/output pad definition dict"""
+
+    name: str
+    "Pad name"
+    type: Literal["audio", "video"]
+    "Media type"
+
+
+class FilterInfo(NamedTuple):
+    """Return type of :py:func:`filter_info()`"""
+
+    name: str
+    """Filter name"""
+    description: str
+    """Description"""
+    threading: list[str]
+    """list of threading capabilities"""
+    inputs: list[FilterInfoPadDict] | Literal["dynamic"]
+    """list of input pads"""
+    outputs: list[FilterInfoPadDict] | Literal["dynamic"]
+    """list of output pads"""
+    options: list[FilterOption]
+    """list of filter options"""
+    extra_options: list[FilterOption]
+    """list of additional filter option, usually shared with other filters"""
+    timeline_support: bool
+    """:code:`True` if `timeline editing <https://ffmpeg.org/ffmpeg-filters.html#Timeline-editing>`_ is supported"""
+
+
 @cache
 def filter_info(name: str) -> FilterInfo:
     """get detailed info of a filter
@@ -1049,7 +1327,15 @@ def filter_info(name: str) -> FilterInfo:
     )
 
 
-BSFInfo = namedtuple("BSFInfo", ["name", "supported_codecs", "options"])
+class BSFInfo(NamedTuple):
+    """Return type of :py:func:`bsfilter_info()`"""
+
+    name: str
+    """filter name"""
+    supported_codecs: list[str]
+    """list of codecs supporting this filter"""
+    options: str
+    """unparsed string, listing supported options (TODO)"""
 
 
 @cache
