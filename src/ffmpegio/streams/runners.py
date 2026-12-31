@@ -324,7 +324,7 @@ class BaseFFmpegRunner(metaclass=ABCMeta):
         progress: ProgressCallable | None = None,
         show_log: bool | None = None,
         overwrite: bool | None = None,
-        sp_kwargs: dict | None = None,
+        sp_kwargs: dict[str, Any | None] | None = None,
     ):
         """Streaming FFmpeg runner using std pipes and/or named pipes
 
@@ -1277,7 +1277,7 @@ class StdFFmpegRunner(SISOMixin, BaseFFmpegRunner):
         progress: ProgressCallable | None = None,
         show_log: bool | None = None,
         overwrite: bool | None = None,
-        sp_kwargs: dict | None = None,
+        sp_kwargs: dict[str, Any | None] | None = None,
     ):
         """FFmpeg runner with only 1 buffered std pipe
 
@@ -1392,7 +1392,7 @@ class StdFFmpegRunner(SISOMixin, BaseFFmpegRunner):
         progress: ProgressCallable | None = None,
         show_log: bool | None = None,
         overwrite: bool | None = None,
-        sp_kwargs: dict | None = None,
+        sp_kwargs: dict[str, Any | None] | None = None,
     ) -> StdFFmpegRunner:
         """create a single-pipe media reader
 
@@ -1464,7 +1464,7 @@ class StdFFmpegRunner(SISOMixin, BaseFFmpegRunner):
         progress: ProgressCallable | None = None,
         show_log: bool | None = None,
         overwrite: bool | None = None,
-        sp_kwargs: dict | None = None,
+        sp_kwargs: dict[str, Any | None] | None = None,
     ) -> StdFFmpegRunner:
         """single-pipe media writer
 
@@ -1640,7 +1640,7 @@ class PipedFFmpegRunner(BaseFFmpegRunner):
         progress: ProgressCallable | None = None,
         show_log: bool | None = None,
         overwrite: bool | None = None,
-        sp_kwargs: dict | None = None,
+        sp_kwargs: dict[str, Any | None] | None = None,
     ) -> PipedFFmpegRunner:
 
         init_kws: MediaReadKwsDict = {
@@ -1687,7 +1687,7 @@ class PipedFFmpegRunner(BaseFFmpegRunner):
         progress: ProgressCallable | None = None,
         show_log: bool | None = None,
         overwrite: bool | None = None,
-        sp_kwargs: dict | None = None,
+        sp_kwargs: dict[str, Any | None] | None = None,
     ) -> PipedFFmpegRunner:
         init_kws: MediaWriteKwsDict = {
             "output_urls": [output_urls]
@@ -1733,7 +1733,7 @@ class PipedFFmpegRunner(BaseFFmpegRunner):
         progress: ProgressCallable | None = None,
         show_log: bool | None = None,
         overwrite: bool | None = None,
-        sp_kwargs: dict | None = None,
+        sp_kwargs: dict[str, Any | None] | None = None,
     ) -> PipedFFmpegRunner:
 
         init_kws: MediaFilterKwsDict = {
@@ -1780,7 +1780,7 @@ class PipedFFmpegRunner(BaseFFmpegRunner):
         progress: ProgressCallable | None = None,
         show_log: bool | None = None,
         overwrite: bool | None = None,
-        sp_kwargs: dict | None = None,
+        sp_kwargs: dict[str, Any | None] | None = None,
     ) -> PipedFFmpegRunner:
         output_urls: list[FFmpegOutputOptionTuple] = [
             ("-", opts) for opts in output_options
@@ -1829,7 +1829,7 @@ class PipedFFmpegRunner(BaseFFmpegRunner):
         progress: ProgressCallable | None = None,
         show_log: bool | None = None,
         overwrite: bool | None = None,
-        sp_kwargs: dict | None = None,
+        sp_kwargs: dict[str, Any | None] | None = None,
     ) -> PipedFFmpegRunner:
         input_urls: list[FFmpegInputOptionTuple] = [
             ("-", opts) for opts in input_options
@@ -1874,7 +1874,7 @@ class PipedFFmpegRunner(BaseFFmpegRunner):
         progress: ProgressCallable | None = None,
         show_log: bool | None = None,
         overwrite: bool | None = None,
-        sp_kwargs: dict | None = None,
+        sp_kwargs: dict[str, Any | None] | None = None,
     ) -> PipedFFmpegRunner:
         input_urls = [("pipe", opts) for opts in input_options]
         output_urls = [("pipe", opts) for opts in output_options]
@@ -1932,7 +1932,7 @@ class SISOFFmpegFilter(SISOMixin, PipedFFmpegRunner):
         progress: Callable[[dict[str, Any], bool], bool] | None = None,
         show_log: bool | None = None,
         overwrite: bool | None = None,
-        sp_kwargs: dict | None = None,
+        sp_kwargs: dict[str, Any | None] | None = None,
     ) -> SISOFFmpegFilter:
         runner = SISOFFmpegFilter(
             input_options,
@@ -1977,7 +1977,7 @@ class SISOFFmpegFilter(SISOMixin, PipedFFmpegRunner):
         progress: Callable[[dict[str, Any], bool], bool] | None = None,
         show_log: bool | None = None,
         overwrite: bool | None = None,
-        sp_kwargs: dict | None = None,
+        sp_kwargs: dict[str, Any | None] | None = None,
     ):
         init_func = configure.init_media_filter
         init_kws: MediaFilterKwsDict = {

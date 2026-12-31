@@ -31,7 +31,7 @@ def create(
     squeeze: bool = True,
     progress: ProgressCallable | None = None,
     show_log: bool | None = None,
-    sp_kwargs: dict[str, Any] | None = None,
+    sp_kwargs: dict[str, Any | None] | None = None,
     **options,
 ):
     """Create audio data using an FFmpeg source filter
@@ -120,7 +120,7 @@ def read(
     squeeze: bool = True,
     progress: ProgressCallable | None = None,
     show_log: bool | None = None,
-    sp_kwargs: dict[str, Any] | None = None,
+    sp_kwargs: dict[str, Any | None] | None = None,
     **options,
 ) -> tuple[int, RawDataBlob]:
     """Read audio samples.
@@ -200,7 +200,7 @@ def write(
     progress: ProgressCallable | None = None,
     overwrite: bool | None = None,
     show_log: bool | None = None,
-    sp_kwargs: dict[str, Any] | None = None,
+    sp_kwargs: dict[str, Any | None] | None = None,
     **options,
 ):
     """Write audio data to a file.

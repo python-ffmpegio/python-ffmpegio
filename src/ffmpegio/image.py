@@ -23,7 +23,7 @@ def create(
     *args,
     progress: ProgressCallable | None = None,
     show_log: bool | None = None,
-    sp_kwargs: dict[str, Any] | None = None,
+    sp_kwargs: dict[str, Any | None] | None = None,
     **options,
 ) -> RawDataBlob:
     """Create image data using an FFmpeg source filter
@@ -89,7 +89,7 @@ def read(
     ) = None,
     progress: ProgressCallable | None = None,
     show_log: bool | None = None,
-    sp_kwargs: dict[str, Any] | None = None,
+    sp_kwargs: dict[str, Any | None] | None = None,
     **options,
 ) -> RawDataBlob:
     """Read image or one video frame
@@ -163,7 +163,7 @@ def write(
     progress: ProgressCallable | None = None,
     overwrite: bool | None = None,
     show_log: bool | None = None,
-    sp_kwargs: dict[str, Any] | None = None,
+    sp_kwargs: dict[str, Any | None] | None = None,
     **options,
 ) -> bytes | None:
     """Write image data to a file.
@@ -223,7 +223,7 @@ def filter(
     ) = None,
     progress: ProgressCallable | None = None,
     show_log: bool | None = None,
-    sp_kwargs: dict[str, Any] | None = None,
+    sp_kwargs: dict[str, Any | None] | None = None,
     **options,
 ) -> tuple[Fraction | int, RawDataBlob]:
     """Filter image pixels

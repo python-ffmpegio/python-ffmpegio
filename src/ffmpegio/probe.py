@@ -290,7 +290,7 @@ def run(
     bitexact: bool = False,
     find_stream_info: bool = False,
     f: str | None = None,
-    sp_kwargs: dict[str, Any] | None = None,
+    sp_kwargs: dict[str, Any | None] | None = None,
     **kwargs,
 ) -> dict[str, str]:
     """run ffprobe and parse its json output
@@ -447,7 +447,7 @@ def full_details(
     show_stream_groups: bool = False,
     select_streams: str | int | None = None,
     keep_str_values: bool = False,
-    sp_kwargs: dict[str, Any] | None = None,
+    sp_kwargs: dict[str, Any | None] | None = None,
     *,
     f: str | None = None,
 ) -> dict[str, str | Number | Fraction]:
@@ -525,7 +525,7 @@ def format_basic(
     entries: Sequence[str] | None = None,
     keep_optional_fields: bool = False,
     keep_str_values: bool = False,
-    sp_kwargs: dict[str, Any] | None = None,
+    sp_kwargs: dict[str, Any | None] | None = None,
     *,
     f: str | None = None,
 ) -> BasicFormatInfoDict:
@@ -577,7 +577,7 @@ def streams_basic(
     entries: Sequence[str] | None = None,
     keep_optional_fields: bool | None = None,
     keep_str_values: bool | None = False,
-    sp_kwargs: dict[str, Any] | None = None,
+    sp_kwargs: dict[str, Any | None] | None = None,
     stream_spec: str | int | StreamSpecDict | None = None,
     *,
     f: str | None = None,
@@ -636,7 +636,7 @@ def video_streams_basic(
     entries: Sequence[str] | None = None,
     keep_optional_fields: bool | None = None,
     keep_str_values: bool | None = False,
-    sp_kwargs: dict[str, Any] | None = None,
+    sp_kwargs: dict[str, Any | None] | None = None,
     *,
     f: str | None = None,
 ) -> list[VideoStreamInfoDict]:
@@ -743,7 +743,7 @@ def audio_streams_basic(
     entries: Sequence[str] | None = None,
     keep_optional_fields: bool | None = None,
     keep_str_values: bool | None = False,
-    sp_kwargs: dict[str, Any] | None = None,
+    sp_kwargs: dict[str, Any | None] | None = None,
     *,
     f: str | None = None,
 ) -> list[AudioStreamInfoDict]:
@@ -828,7 +828,7 @@ def query(
     fields: Sequence[str] | None = None,
     keep_optional_fields: bool | None = None,
     keep_str_values: bool | None = False,
-    sp_kwargs: dict[str, Any] | None = None,
+    sp_kwargs: dict[str, Any | None] | None = None,
     *,
     f: str | None = None,
 ) -> (
@@ -893,7 +893,7 @@ def frames(
     streams: str | int | StreamSpecDict | None = None,
     intervals: IntervalSpec | Sequence[IntervalSpec] | None = None,
     accurate_time: bool | None = False,
-    sp_kwargs: dict[str, Any] | None = None,
+    sp_kwargs: dict[str, Any | None] | None = None,
     *,
     f: str | None = None,
 ) -> list[dict] | list[str | int | float]:
@@ -994,7 +994,7 @@ def packets(
     data: bool = False,
     data_hash: DataHashLiteral | None = None,
     data_dump_format: Literal["xxd", "base64", "bytes"] | None = None,
-    sp_kwargs: dict[str, Any] | None = None,
+    sp_kwargs: dict[str, Any | None] | None = None,
     *,
     f: str | None = None,
 ) -> list[dict] | list[str | int | float]:

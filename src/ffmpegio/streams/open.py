@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 import re
 from fractions import Fraction
-from typing import overload
+from typing import Any, overload
 
 from .. import utils
 from .._typing import (
@@ -146,7 +146,7 @@ def open(
     blocksize: int | None = None,
     progress: ProgressCallable | None = None,
     show_log: bool = False,
-    sp_kwargs: dict | None = None,
+    sp_kwargs: dict[str, Any | None] | None = None,
     **options: Unpack[FFmpegOptionDict],
 ) -> StdFFmpegRunner:
     """open a single-stream reader

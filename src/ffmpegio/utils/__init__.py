@@ -496,7 +496,9 @@ def array_to_video_options(
 
 
 def set_sp_kwargs_stdin(
-    url: str | None, info: InputInfoDict, sp_kwargs: dict | None = None
+    url: str | None,
+    info: InputInfoDict,
+    sp_kwargs: dict[str, Any | None] | None = None,
 ) -> tuple[str, dict | None, Callable]:
     """configure sp_kwargs for ffprobe/ffmpeg call to pipe-in the data via stdin
 

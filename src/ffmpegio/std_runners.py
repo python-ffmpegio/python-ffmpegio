@@ -31,7 +31,7 @@ def run_and_return_raw(
     output_info: list[RawOutputInfoDict | EncodedOutputInfoDict],
     progress: ProgressCallable | None,
     show_log: bool | None,
-    sp_kwargs: dict[str, Any] | None,
+    sp_kwargs: dict[str, Any | None] | None = None,
 ):
     # check configuration yields at most one piped input
     # check configuration yields at most one piped output

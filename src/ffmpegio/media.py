@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Sequence
 from fractions import Fraction
+from typing import Any
 
 from . import configure, ffmpegprocess, utils
 from ._typing import (
@@ -44,7 +45,7 @@ def _runner(
     output_info: list[OutputInfoDict],
     show_log: bool | None,
     progress: ProgressCallable | None,
-    sp_kwargs: dict | None,
+    sp_kwargs: dict[str, Any | None] | None = None,
     overwrite: bool | None = None,
 ) -> tuple[
     ffmpegprocess.Popen, dict[int, InputPipeInfoDict], dict[int, OutputPipeInfoDict]
@@ -137,7 +138,7 @@ def read(
     squeeze: bool = False,
     show_log: bool | None = None,
     progress: ProgressCallable | None = None,
-    sp_kwargs: dict | None = None,
+    sp_kwargs: dict[str, Any | None] | None = None,
     **options: Unpack[FFmpegOptionDict],
 ) -> tuple[dict[str, Fraction | int], dict[str, RawDataBlob]]:
     """Read raw media data from multiple streams
@@ -239,7 +240,7 @@ def write(
     overwrite: bool | None = None,
     show_log: bool | None = None,
     progress: ProgressCallable | None = None,
-    sp_kwargs: dict | None = None,
+    sp_kwargs: dict[str, Any | None] | None = None,
     **options: Unpack[FFmpegOptionDict],
 ):
     """Write multiple raw media streams to a url/file
@@ -319,7 +320,7 @@ def filter(
     squeeze: bool = False,
     show_log: bool | None = None,
     progress: ProgressCallable | None = None,
-    sp_kwargs: dict | None = None,
+    sp_kwargs: dict[str, Any | None] | None = None,
     **options: Unpack[FFmpegOptionDict],
 ) -> tuple[dict[str, Fraction | int], dict[str, RawDataBlob]]:
     """Filter multiple raw media streams

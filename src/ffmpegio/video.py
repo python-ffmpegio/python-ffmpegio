@@ -36,7 +36,7 @@ def create(
     squeeze: bool = True,
     progress: ProgressCallable | None = None,
     show_log: bool | None = None,
-    sp_kwargs: dict[str, Any] | None = None,
+    sp_kwargs: dict[str, Any | None] | None = None,
     **options,
 ) -> tuple[Fraction | int, RawDataBlob]:
     """Create video data using an FFmpeg source filter
@@ -118,7 +118,7 @@ def read(
     squeeze: bool = True,
     progress: ProgressCallable | None = None,
     show_log: bool | None = None,
-    sp_kwargs: dict[str, Any] | None = None,
+    sp_kwargs: dict[str, Any | None] | None = None,
     **options,
 ) -> tuple[Fraction | int, RawDataBlob]:
     """Read video frames
@@ -206,7 +206,7 @@ def write(
     two_pass: bool = False,
     pass1_omits: list[str] | None = None,
     pass1_extras: list[FFmpegOptionDict] | None = None,
-    sp_kwargs: dict[str, Any] | None = None,
+    sp_kwargs: dict[str, Any | None] | None = None,
     **options,
 ) -> bytes | None:
     """Write video data to a file
@@ -274,7 +274,7 @@ def filter(
     squeeze: bool = True,
     progress: ProgressCallable | None = None,
     show_log: bool | None = None,
-    sp_kwargs: dict[str, Any] | None = None,
+    sp_kwargs: dict[str, Any | None] | None = None,
     **options,
 ) -> tuple[Fraction | int, RawDataBlob]:
     """Filter video frames
