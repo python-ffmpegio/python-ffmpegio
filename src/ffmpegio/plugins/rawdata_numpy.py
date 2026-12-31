@@ -34,11 +34,9 @@ def video_info(obj: ArrayLike) -> tuple[ShapeTuple, DTypeString]:
     :return shape: shape (height,width,components)
     :return dtype: data type in numpy dtype str expression
     """
-    try:
-        memoryview(obj)  # Will raise TypeError if not supported
-    except:  # noqa: E722
-        logger.info("rawdata_numpy.video_info::not a memoryview object")
-        return None  # No buffer protocol
+
+    if not hasattr(obj, "__array__"):
+        return None
 
     a = np.asarray(obj)
     if a.ndim == 2:
@@ -64,11 +62,8 @@ def audio_info(obj: ArrayLike) -> tuple[ShapeTuple, DTypeString]:
     :return dtype: sample data type in numpy dtype str expression
     """
 
-    try:
-        memoryview(obj)  # Will raise TypeError if not supported
-    except:  # noqa: E722
-        logger.info("rawdata_numpy.video_info::not a memoryview object")
-        return None  # No buffer protocol
+    if not hasattr(obj, "__array__"):
+        return None
 
     a = np.asarray(obj)
 
@@ -88,18 +83,20 @@ def video_frames(obj: ArrayLike) -> int:
     Note: if blob is squeezed, the returned value may not be accurate.
     """
 
-    try:
-        a = np.asarray(obj)
-        shape = a.shape
-        ndim = a.ndim
-        if ndim > 3:
-            return shape[0]
-        elif ndim < 3:
-            return 1
-        else:
-            return shape[0] if shape[-1] > 4 else 1
-    except:
+    if not hasattr(obj, "__array__"):
         return None
+
+    a = np.asarray(obj)
+    if a.dtype == "O" or a.size == 1:
+        return None
+    shape = a.shape
+    ndim = a.ndim
+    if ndim > 3:
+        return shape[0]
+    elif ndim < 3:
+        return 1
+    else:
+        return shape[0] if shape[-1] > 4 else 1
 
 
 @hookimpl
@@ -112,10 +109,13 @@ def audio_samples(obj: ArrayLike) -> int:
     Note: assumes a blob of audio samples always consists of more one time sample.
     """
 
-    try:
-        return np.asarray(obj).shape[0]
-    except:
+    if not hasattr(obj, "__array__"):
         return None
+
+    a = np.ascontiguousarray(obj)
+    if a.dtype == "O" or a.size == 1:
+        return None
+    return a.shape[0]
 
 
 @hookimpl
@@ -126,10 +126,13 @@ def video_bytes(obj: ArrayLike) -> memoryview:
     :return: memoryview of video frames
     """
 
-    try:
-        return np.ascontiguousarray(obj).reshape(-1).view("b")
-    except:
+    if not hasattr(obj, "__array__"):
         return None
+
+    a = np.ascontiguousarray(obj)
+    if a.dtype == "O" or a.size == 1:
+        return None
+    return a.reshape(-1).view("b")
 
 
 @hookimpl
@@ -140,10 +143,13 @@ def audio_bytes(obj: ArrayLike) -> memoryview:
     :return: memoryview of audio samples
     """
 
-    try:
-        return np.ascontiguousarray(obj).reshape(-1).view("b")
-    except:
+    if not hasattr(obj, "__array__"):
         return None
+
+    a = np.ascontiguousarray(obj)
+    if a.dtype == "O" or a.size == 1:
+        return None
+    return a.reshape(-1).view("b")
 
 
 @hookimpl
@@ -159,11 +165,8 @@ def bytes_to_video(
     :return: rawvideo frames
     """
 
-    try:
-        x = np.frombuffer(b, dtype).reshape(-1, *shape)
-        return x.squeeze() if squeeze else x
-    except:
-        return None
+    x = np.frombuffer(b, dtype).reshape(-1, *shape)
+    return x.squeeze() if squeeze else x
 
 
 @hookimpl
@@ -179,20 +182,18 @@ def bytes_to_audio(
     :return: raw audio samples
     """
 
-    try:
-        x = np.frombuffer(b, dtype).reshape(-1, *shape)
-        return x.squeeze() if squeeze else x
-    except:
-        return None
+    x = np.frombuffer(b, dtype).reshape(-1, *shape)
+    return x.squeeze() if squeeze else x
 
 
 @hookimpl
 def is_empty(obj: NDArray) -> bool:
-    """True if data blob object has no data
+    """:code:`True` if data blob object has no data
 
     :param obj: object containing media data
     """
-    try:
-        return obj.size == 0
-    except:  # noqa: E722
+
+    if not hasattr(obj, "__array__"):
         return None
+    a = np.asarray(obj)
+    return None if a.dtype == "O" or a.size == 1 else a.size == 0
