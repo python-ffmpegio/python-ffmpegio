@@ -12,13 +12,6 @@ __all__ = ["parse", "compose", "FLAG"]
 
 FLAG = None
 
-# till v3.7 is dropped
-form_shell_cmd = (
-    shlex.join
-    if hasattr(shlex, "join")
-    else lambda args: " ".join(shlex.quote(arg) for arg in args)
-)
-
 
 def parse_options(args):
     """parse command-line option arguments
@@ -222,4 +215,4 @@ def compose(args, command="", shell_command=False):
         *inputs2args(args.get("inputs", None) or ()),
         *outputs2args(args.get("outputs", None) or ()),
     ]
-    return form_shell_cmd(args) if shell_command else args
+    return shlex.join(args) if shell_command else args
