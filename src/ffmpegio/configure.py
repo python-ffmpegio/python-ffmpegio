@@ -1222,18 +1222,22 @@ def map_outputs(
                 )
 
     if url_outputs is not None:
+        it = (
+            (i, url, opts)
+            for i, (url, opts) in enumerate(url_outputs)
+            if "map" not in opts
+        )
+
         if filter_complex:
             # first url output without map option gets all the filtergraph links
 
-            it = (i for i, (_, opts) in enumerate(url_outputs) if "map" not in opts)
-
             try:
-                i = next(it)
+                k, url, opts = next(it)
             except StopIteration:
-                if raw_outputs is None:  # url output only
-                    raise FFmpegioError(
-                        "Filtergraph output linklabels %s are dangling.", linklabels
-                    )
+                raise FFmpegioError(
+                    f"Filtergraph output linklabels {linklabels} are dangling."
+                )
+
             try:
                 next(it)
             except StopIteration:
@@ -1249,24 +1253,28 @@ def map_outputs(
                     f"No filtergraph linklabel is available to be assigned to {url_outputs[0]}."
                 )
 
-            (url, opts) = url_outputs[i]
-            url_outputs[i] = (url, {**opts, "map": mopt})
+            url_outputs[k] = (url, {**opts, "map": mopt})
         else:
             # all url outputs without map option get all streams
             # if map option is not specified
 
-            map_opt = [
-                f"{i}:{j}"
-                for i, info, j, st_spec in iter_input_streams(None, None, loop=False)
-            ]
-            url_outputs = [(url, {"map": map_opt, **opts}) for url, opts in url_outputs]
+            try:
+                k, url, opts = next(it)
+            except StopIteration:
+                pass
+            else:
+                map_opt = [
+                    f"{i}:{j}"
+                    for i, info, j, st_spec in iter_input_streams(
+                        None, None, loop=False
+                    )
+                ]
+                url_outputs[k] = (url, {"map": map_opt, **opts})
+                for k, url, opts in it:
+                    url_outputs[k] = (url, {"map": map_opt, **opts})
 
     if filter_complex and linklabels:
-        # map unspecified pads to raw outputs
-        if raw_outputs is None:
-            raise FFmpegioError(
-                "not all filtergraph output links are consumed by the outputs."
-            )
+        # map remaining unspecified pads to raw outputs
 
         for linklabel in iter_linklabels(None):
             stream_outputs.append({"map": linklabel})
