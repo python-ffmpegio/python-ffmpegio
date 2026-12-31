@@ -27,10 +27,8 @@ from .._typing import (
 )
 from ..configure import (
     FFmpegInputOptionTuple,
-    FFmpegInputUrlComposite,
     FFmpegMediaKwsDict,
     FFmpegOutputOptionTuple,
-    FFmpegOutputUrlComposite,
     MediaFilterKwsDict,
     MediaReadKwsDict,
     MediaTranscoderKwsDict,
@@ -38,6 +36,7 @@ from ..configure import (
 )
 from ..errors import FFmpegError, FFmpegioError, FFmpegioInsufficientInputData
 from ..threading import LoggerThread
+from ..utils import FFmpegInputUrlEx, FFmpegOutputUrlEx
 
 logger = logging.getLogger("ffmpegio")
 
@@ -1381,12 +1380,12 @@ class StdFFmpegRunner(SISOMixin, BaseFFmpegRunner):
 
     @staticmethod
     def open_simple_reader(
-        input_urls: Sequence[FFmpegInputUrlComposite | FFmpegInputOptionTuple],
+        input_urls: Sequence[FFmpegInputUrlEx | FFmpegInputOptionTuple],
         output_stream: tuple[Literal["a", "v"], FFmpegOptionDict],
         options: FFmpegOptionDict | None = None,
         squeeze: bool = True,
         extra_outputs: (
-            Sequence[FFmpegOutputUrlComposite | FFmpegOutputOptionTuple] | None
+            Sequence[FFmpegOutputUrlEx | FFmpegOutputOptionTuple] | None
         ) = None,
         *,
         blocksize: int | None = None,
@@ -1452,9 +1451,9 @@ class StdFFmpegRunner(SISOMixin, BaseFFmpegRunner):
     @staticmethod
     def open_simple_writer(
         output_urls: (
-            FFmpegOutputUrlComposite
+            FFmpegOutputUrlEx
             | FFmpegOutputOptionTuple
-            | list[FFmpegOutputUrlComposite | FFmpegOutputOptionTuple]
+            | list[FFmpegOutputUrlEx | FFmpegOutputOptionTuple]
         ),
         input_options: FFmpegOptionDict,
         options: FFmpegOptionDict | None = None,
@@ -1624,7 +1623,7 @@ class PipedFFmpegRunner(BaseFFmpegRunner):
 
     @staticmethod
     def open_media_reader(
-        input_urls: Sequence[FFmpegInputUrlComposite | FFmpegInputOptionTuple],
+        input_urls: Sequence[FFmpegInputUrlEx | FFmpegInputOptionTuple],
         output_streams: Sequence[tuple[Literal["a", "v"], FFmpegOptionDict]]
         | None = None,
         options: FFmpegOptionDict | None = None,
@@ -1672,9 +1671,9 @@ class PipedFFmpegRunner(BaseFFmpegRunner):
     @staticmethod
     def open_media_writer(
         output_urls: (
-            FFmpegOutputUrlComposite
+            FFmpegOutputUrlEx
             | FFmpegOutputOptionTuple
-            | list[FFmpegOutputUrlComposite | FFmpegOutputOptionTuple]
+            | list[FFmpegOutputUrlEx | FFmpegOutputOptionTuple]
         ),
         input_options: list[FFmpegOptionDict],
         options: FFmpegOptionDict | None = None,
@@ -1918,11 +1917,9 @@ class SISOFFmpegFilter(SISOMixin, PipedFFmpegRunner):
         output_stream: tuple[Literal["a", "v"], FFmpegOptionDict] | None = None,
         options: FFmpegOptionDict | None = None,
         squeeze: bool = True,
-        extra_inputs: (
-            list[FFmpegInputUrlComposite | FFmpegInputOptionTuple] | None
-        ) = None,
+        extra_inputs: (list[FFmpegInputUrlEx | FFmpegInputOptionTuple] | None) = None,
         extra_outputs: (
-            list[FFmpegOutputUrlComposite | FFmpegOutputOptionTuple] | None
+            list[FFmpegOutputUrlEx | FFmpegOutputOptionTuple] | None
         ) = None,
         *,
         input_dtype: DTypeString | None = None,
@@ -1965,11 +1962,9 @@ class SISOFFmpegFilter(SISOMixin, PipedFFmpegRunner):
         output_stream: tuple[Literal["a", "v"] | None, FFmpegOptionDict],
         options: FFmpegOptionDict | None = None,
         squeeze: bool = True,
-        extra_inputs: (
-            list[FFmpegInputUrlComposite | FFmpegInputOptionTuple] | None
-        ) = None,
+        extra_inputs: (list[FFmpegInputUrlEx | FFmpegInputOptionTuple] | None) = None,
         extra_outputs: (
-            list[FFmpegOutputUrlComposite | FFmpegOutputOptionTuple] | None
+            list[FFmpegOutputUrlEx | FFmpegOutputOptionTuple] | None
         ) = None,
         *,
         input_dtype: DTypeString | None = None,

@@ -16,7 +16,7 @@ from .._typing import (
     Buffer,
     DTypeString,
     FFmpegOptionDict,
-    FFmpegUrlType,
+    FFmpegUrlString,
     FilterGraphInfoDict,
     InputInfoDict,
     Literal,
@@ -24,6 +24,7 @@ from .._typing import (
     RawDataBlob,
     RawStreamDef,
     ShapeTuple,
+    TypeAlias,
 )
 from .._utils import (
     as_multi_option,
@@ -44,11 +45,16 @@ from .concat import FFConcat
 logger = logging.getLogger("ffmpegio")
 
 
-FFmpegInputUrlComposite = FFmpegUrlType | FFConcat | FilterGraphObject | IO | Buffer
+FFmpegInputUrl: TypeAlias = FFmpegUrlString | FFConcat | FilterGraphObject
 """all non-piped input types supported by ffmpegio"""
+
+FFmpegInputUrlEx: TypeAlias = FFmpegInputUrl | IO | memoryview
 """all input types supported by ffmpegio"""
-FFmpegOutputUrlComposite = FFmpegUrlType | IO
+
+FFmpegOutputUrl: TypeAlias = FFmpegUrlString
 """all non-piped output types supported by ffmpegio"""
+
+FFmpegOutputUrlEx: TypeAlias = FFmpegOutputUrl | IO
 """all output types supported by ffmpegio"""
 
 FFmpegInputUrlNoPipe = FFmpegUrlType | FFConcat | FilterGraphObject
@@ -563,7 +569,7 @@ def analyze_input_stream(
     fields: list[str],
     stream: str,
     media_type: MediaType,
-    input_url: FFmpegUrlType | None,
+    input_url: FFmpegUrlString | None,
     input_opts: FFmpegOptionDict,
     input_info: InputInfoDict,
 ) -> list:
@@ -601,7 +607,7 @@ def video_fields_to_options(
 
 def analyze_video_stream(
     stream_specifier: str,
-    inurl: FFmpegUrlType,
+    inurl: FFmpegUrlString,
     inopts: FFmpegOptionDict,
     input_info: InputInfoDict,
 ) -> tuple[int | Fraction | None, str | None, tuple[int, int] | None]:
@@ -635,7 +641,7 @@ def analyze_video_stream(
 
 def analyze_audio_stream(
     stream_specifier: str,
-    inurl: FFmpegUrlType,
+    inurl: FFmpegUrlString,
     inopts: FFmpegOptionDict,
     input_info: InputInfoDict,
 ) -> tuple[int | None, str | None, int | None]:
@@ -675,7 +681,7 @@ def analyze_audio_stream(
 
 def analyze_complex_filtergraphs(
     filtergraphs: list[FilterGraphObject | str],
-    inputs: list[tuple[FFmpegUrlType | None, FFmpegOptionDict]],
+    inputs: list[tuple[FFmpegUrlString | None, FFmpegOptionDict]],
     inputs_info: list[InputInfoDict],
 ) -> tuple[list[FilterGraphObject], dict[str, FilterGraphInfoDict]]:
     """analyze filtergraphs and return requested field values
@@ -880,7 +886,7 @@ def analyze_output_audio_filter(
     return (*stream.values(),)
 
 
-def is_valid_input_url(url: FFmpegInputUrlComposite) -> bool:  # get the option dict
+def is_valid_input_url(url: FFmpegInputUrlEx) -> bool:  # get the option dict
     # check url (must be url and not fileobj)
     valid = isinstance(url, (str, FilterGraphObject, FFConcat))
     if not valid:
@@ -897,7 +903,7 @@ def is_valid_input_url(url: FFmpegInputUrlComposite) -> bool:  # get the option 
     return valid
 
 
-def is_valid_input(url_or_tuple: FFmpegInputUrlComposite | tuple) -> bool:
+def is_valid_input(url_or_tuple: FFmpegInputUrlEx | tuple) -> bool:
     if is_valid_input_url(url_or_tuple):
         return True
     return (
@@ -908,7 +914,7 @@ def is_valid_input(url_or_tuple: FFmpegInputUrlComposite | tuple) -> bool:
     )
 
 
-def is_valid_output_url(url: FFmpegOutputUrlComposite) -> bool:
+def is_valid_output_url(url: FFmpegOutputUrlEx) -> bool:
     valid = isinstance(url, str)
 
     # check url (must be url and not fileobj)
@@ -919,7 +925,7 @@ def is_valid_output_url(url: FFmpegOutputUrlComposite) -> bool:
 
 
 def get_output_type(
-    url: FFmpegOutputUrlComposite,
+    url: FFmpegOutputUrlEx,
 ) -> Literal["fileobj", "buffer", "url"] | None:
     if is_fileobj(url, writable=True):
         return "fileobj"
@@ -941,7 +947,7 @@ def is_valid_output_pair(output_tuple: tuple) -> bool:
     )
 
 
-def is_valid_output(url_or_tuple: FFmpegOutputUrlComposite | tuple) -> bool:
+def is_valid_output(url_or_tuple: FFmpegOutputUrlEx | tuple) -> bool:
     return is_valid_output_url(url_or_tuple) or is_valid_output_pair(url_or_tuple)
 
 
@@ -1021,7 +1027,7 @@ def find_filter_complex_option(
 
 
 def input_file_stream_specs(
-    url: FFmpegUrlType | FilterGraphObject | None,
+    url: FFmpegUrlString | FilterGraphObject | None,
     stream_spec: str | None = None,
     stream_options: FFmpegOptionDict | None = None,
     stream_info: InputInfoDict | None = None,

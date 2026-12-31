@@ -7,11 +7,10 @@ from . import ffmpegprocess as fp
 from ._typing import FFmpegOptionDict, ProgressCallable, Sequence, Unpack
 from .configure import (
     FFmpegInputOptionTuple,
-    FFmpegInputUrlComposite,
     FFmpegOutputOptionTuple,
-    FFmpegOutputUrlComposite,
 )
 from .path import check_version
+from .utils import FFmpegInputUrlEx, FFmpegOutputUrlEx
 
 logger = logging.getLogger("ffmpegio")
 
@@ -20,12 +19,12 @@ __all__ = ["transcode"]
 
 def transcode(
     inputs: (
-        FFmpegInputUrlComposite
-        | Sequence[FFmpegInputUrlComposite | FFmpegInputOptionTuple]
+        FFmpegInputUrlEx
+        | Sequence[FFmpegInputUrlEx | FFmpegInputOptionTuple]
     ),
     outputs: (
-        FFmpegOutputUrlComposite
-        | Sequence[FFmpegOutputUrlComposite | FFmpegOutputOptionTuple]
+        FFmpegOutputUrlEx
+        | Sequence[FFmpegOutputUrlEx | FFmpegOutputOptionTuple]
     ),
     *,
     progress: ProgressCallable | None = None,

@@ -24,15 +24,14 @@ from ._typing import (
 from .configure import (
     FFmpegArgs,
     FFmpegInputOptionTuple,
-    FFmpegInputUrlComposite,
     FFmpegNoPipeInputOptionTuple,
     FFmpegNoPipeOutputOptionTuple,
     FFmpegOutputOptionTuple,
-    FFmpegOutputUrlComposite,
 )
 from .errors import FFmpegError
 from .filtergraph.abc import FilterGraphObject
 from .threading import LoggerThread
+from .utils import FFmpegInputUrl, FFmpegInputUrlEx, FFmpegOutputUrlEx
 
 logger = logging.getLogger("ffmpegio")
 
@@ -127,13 +126,13 @@ def _gather_outputs(
 
 def read(
     url: (
-        FFmpegInputUrlComposite
+        FFmpegInputUrlEx
         | FFmpegInputOptionTuple
-        | list[FFmpegInputUrlComposite | FFmpegInputOptionTuple]
+        | list[FFmpegInputUrlEx | FFmpegInputOptionTuple]
     ),
     *streams: tuple[str | FFmpegOptionDict],
     extra_outputs: (
-        Sequence[FFmpegOutputUrlComposite | FFmpegOutputOptionTuple] | None
+        Sequence[FFmpegOutputUrlEx | FFmpegOutputOptionTuple] | None
     ) = None,
     squeeze: bool = False,
     show_log: bool | None = None,
@@ -229,10 +228,8 @@ def read(
 
 def write(
     urls: (
-        FFmpegOutputUrlComposite
-        | list[
-            FFmpegOutputUrlComposite | tuple[FFmpegOutputUrlComposite, FFmpegOptionDict]
-        ]
+        FFmpegOutputUrlEx
+        | list[FFmpegOutputUrlEx | tuple[FFmpegOutputUrlEx, FFmpegOptionDict]]
     ),
     stream_types: Sequence[Literal["a", "v"]],
     *stream_args: tuple[RawStreamDef, ...],
@@ -314,7 +311,7 @@ def filter(
     *input_args: tuple[RawStreamDef, ...],
     output_options: Sequence[FFmpegOptionDict] | None = None,
     extra_inputs: (
-        list[FFmpegInputUrlNoPipe | FFmpegNoPipeInputOptionTuple] | None
+        list[FFmpegInputUrl | FFmpegNoPipeInputOptionTuple] | None
     ) = None,
     extra_outputs: (
         list[FFmpegUrlString | FFmpegNoPipeOutputOptionTuple] | None

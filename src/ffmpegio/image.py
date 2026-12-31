@@ -5,16 +5,13 @@ from . import configure
 from ._typing import Any, DTypeString, ProgressCallable, RawDataBlob, ShapeTuple
 from .configure import (
     FFmpegInputOptionTuple,
-    FFmpegInputUrlComposite,
-    FFmpegInputUrlNoPipe,
     FFmpegNoPipeInputOptionTuple,
     FFmpegNoPipeOutputOptionTuple,
-    FFmpegOutputUrlNoPipe,
-    FFmpegOutputOptionTuple,
 )
 from .errors import FFmpegioError
 from .filtergraph.abc import FilterGraphObject
 from .std_runners import run_and_return_encoded, run_and_return_raw
+from .utils import FFmpegInputUrlEx, FFmpegUrlString
 
 __all__ = ["create", "read", "write", "filter"]
 
@@ -82,13 +79,13 @@ def create(
 
 def read(
     url: (
-        FFmpegInputUrlComposite
+        FFmpegInputUrlEx
         | FFmpegInputOptionTuple
-        | list[FFmpegInputUrlComposite | FFmpegInputOptionTuple]
+        | list[FFmpegInputUrlEx | FFmpegInputOptionTuple]
     ),
     *,
     extra_outputs: (
-        list[FFmpegOutputUrlNoPipe | FFmpegNoPipeOutputOptionTuple] | None
+        list[FFmpegUrlString | FFmpegNoPipeOutputOptionTuple] | None
     ) = None,
     progress: ProgressCallable | None = None,
     show_log: bool | None = None,
@@ -154,15 +151,13 @@ def read(
 
 def write(
     url: (
-        FFmpegOutputUrlComposite
-        | FFmpegOutputOptionTuple
-        | list[FFmpegOutputUrlComposite | FFmpegOutputOptionTuple]
+        FFmpegInputUrlEx
+        | FFmpegInputOptionTuple
+        | list[FFmpegInputUrlEx | FFmpegInputOptionTuple]
     ),
     data: RawDataBlob,
     *,
-    extra_inputs: (
-        list[FFmpegInputUrlNoPipe | FFmpegNoPipeInputOptionTuple] | None
-    ) = None,
+    extra_inputs: (list[FFmpegUrlString | FFmpegNoPipeInputOptionTuple] | None) = None,
     dtype: DTypeString | None = None,
     shape: ShapeTuple | None = None,
     progress: ProgressCallable | None = None,
@@ -222,11 +217,9 @@ def filter(
     expr: str | FilterGraphObject | None,
     input: RawDataBlob,
     *,
-    extra_inputs: (
-        list[FFmpegInputUrlNoPipe | FFmpegNoPipeInputOptionTuple] | None
-    ) = None,
+    extra_inputs: (list[FFmpegUrlString | FFmpegNoPipeInputOptionTuple] | None) = None,
     extra_outputs: (
-        list[FFmpegOutputUrlNoPipe | FFmpegNoPipeOutputOptionTuple] | None
+        list[FFmpegUrlString | FFmpegNoPipeOutputOptionTuple] | None
     ) = None,
     progress: ProgressCallable | None = None,
     show_log: bool | None = None,

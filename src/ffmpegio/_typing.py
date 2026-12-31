@@ -113,7 +113,7 @@ value           description
 =============== ================================================================
 """
 
-FFmpegUrlType = str
+FFmpegUrlString: TypeAlias = Any
 """input and output file/stream urls (str or a stringifiable object)
 """
 

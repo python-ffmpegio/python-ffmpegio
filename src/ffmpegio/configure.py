@@ -49,7 +49,7 @@ from ._typing import (
     EncodedOutputInfoDict,
     FFmpegArgs,
     FFmpegOptionDict,
-    FFmpegUrlType,
+    FFmpegUrlString,
     FilterGraphInfoDict,
     FromBytesCallable,
     InputInfoDict,
@@ -78,12 +78,7 @@ from .errors import (
 from .filtergraph.abc import FilterGraphObject
 from .stream_spec import parse_map_option
 from .threading import CopyFileObjThread, ReaderThread, WriterThread
-from .utils import (
-    FFmpegInputUrlComposite,
-    FFmpegInputUrlNoPipe,
-    FFmpegOutputUrlComposite,
-    FFmpegOutputUrlNoPipe,
-)
+from .utils import FFmpegInputUrl, FFmpegInputUrlEx, FFmpegOutputUrlEx
 from .utils.concat import FFConcat  # for typing
 
 logger = logging.getLogger("ffmpegio")
@@ -93,7 +88,7 @@ logger = logging.getLogger("ffmpegio")
 
 UrlType = Literal["input", "output"]
 
-FFmpegInputOptionTuple = tuple[FFmpegInputUrlComposite, FFmpegOptionDict]
+FFmpegInputOptionTuple = tuple[FFmpegInputUrlEx, FFmpegOptionDict]
 """tuple pair of FFmpeg input url compatible objects and its option dict
 
 Supported input url objects:
@@ -107,7 +102,7 @@ Supported input url objects:
 - :py:class:`Buffer`
 """
 
-FFmpegOutputOptionTuple = tuple[FFmpegOutputUrlComposite, FFmpegOptionDict]
+FFmpegOutputOptionTuple = tuple[FFmpegOutputUrlEx, FFmpegOptionDict]
 """tuple pair of FFmpeg output url compatible objects and its option dict
 
 Supported output url objects:
@@ -117,7 +112,7 @@ Supported output url objects:
 - :py:class:`Buffer`
 """
 
-FFmpegNoPipeInputOptionTuple = tuple[FFmpegInputUrlNoPipe, FFmpegOptionDict]
+FFmpegNoPipeInputOptionTuple = tuple[FFmpegUrlString, FFmpegOptionDict]
 """tuple pair of FFmpeg input non-pipe url compatible objects and its option dict
 
 Supported input url objects:
@@ -127,7 +122,7 @@ Supported input url objects:
 - :py:class:`FilterGraphObject`
 """
 
-FFmpegNoPipeOutputOptionTuple = tuple[FFmpegOutputUrlNoPipe, FFmpegOptionDict]
+FFmpegNoPipeOutputOptionTuple = tuple[FFmpegUrlString, FFmpegOptionDict]
 """tuple pair of FFmpeg output non-pipe url compatible objects and its option dict
 """
 
@@ -173,13 +168,12 @@ InitMediaOutputsCallable: TypeAlias = Callable[
 
 class MediaReadKwsDict(TypedDict):
     input_urls: Sequence[
-        FFmpegInputUrlComposite
-        | tuple[FFmpegInputUrlComposite, FFmpegOptionDict | None]
+        FFmpegInputUrlEx | tuple[FFmpegInputUrlEx, FFmpegOptionDict | None]
     ]
     output_streams: Sequence[FFmpegOptionDict] | dict[str, FFmpegOptionDict] | None
     options: FFmpegOptionDict
     squeeze: bool
-    extra_outputs: Sequence[FFmpegOutputUrlComposite | FFmpegOutputOptionTuple] | None
+    extra_outputs: Sequence[FFmpegOutputUrlEx | FFmpegOutputOptionTuple] | None
 
 
 class MediaWriteKwsDict(TypedDict):
@@ -187,7 +181,7 @@ class MediaWriteKwsDict(TypedDict):
     input_options: Sequence[FFmpegOptionDict]
     options: FFmpegOptionDict
     extra_inputs: NotRequired[
-        Sequence[FFmpegInputUrlComposite | FFmpegInputOptionTuple] | None
+        Sequence[FFmpegInputUrlEx | FFmpegInputOptionTuple] | None
     ]
     input_data: NotRequired[Sequence[RawDataBlob | None] | None]
     input_dtypes: NotRequired[Sequence[DTypeString | None] | None]
@@ -199,10 +193,10 @@ class MediaFilterKwsDict(TypedDict):
     output_streams: Sequence[FFmpegOptionDict] | dict[str, FFmpegOptionDict] | None
     options: FFmpegOptionDict
     extra_inputs: NotRequired[
-        Sequence[FFmpegInputUrlComposite | FFmpegInputOptionTuple] | None
+        Sequence[FFmpegInputUrlEx | FFmpegInputOptionTuple] | None
     ]
     extra_outputs: NotRequired[
-        Sequence[FFmpegOutputUrlComposite | FFmpegOutputOptionTuple] | None
+        Sequence[FFmpegOutputUrlEx | FFmpegOutputOptionTuple] | None
     ]
     input_data: NotRequired[
         Sequence[tuple[RawDataBlob | None, FFmpegOptionDict]] | None
@@ -214,8 +208,7 @@ class MediaFilterKwsDict(TypedDict):
 
 class MediaTranscoderKwsDict(TypedDict):
     input_urls: Sequence[
-        FFmpegInputUrlComposite
-        | tuple[FFmpegInputUrlComposite, FFmpegOptionDict | None]
+        FFmpegInputUrlEx | tuple[FFmpegInputUrlEx, FFmpegOptionDict | None]
     ]
     output_urls: list[FFmpegOutputOptionTuple]
     options: FFmpegOptionDict
@@ -231,16 +224,12 @@ FFmpegMediaKwsDict = (
 
 
 def init_media_read(
-    input_urls: FFmpegInputUrlComposite
-    | tuple[FFmpegInputUrlComposite, FFmpegOptionDict]
-    | Sequence[
-        FFmpegInputUrlComposite | tuple[FFmpegInputUrlComposite, FFmpegOptionDict]
-    ],
+    input_urls: FFmpegInputUrlEx
+    | tuple[FFmpegInputUrlEx, FFmpegOptionDict]
+    | Sequence[FFmpegInputUrlEx | tuple[FFmpegInputUrlEx, FFmpegOptionDict]],
     output_streams: Sequence[tuple[Literal["a", "v"] | None, FFmpegOptionDict]],
     options: FFmpegOptionDict | None,
-    extra_outputs: (
-        Sequence[FFmpegOutputUrlNoPipe | FFmpegNoPipeOutputOptionTuple] | None
-    ),
+    extra_outputs: (Sequence[FFmpegUrlString | FFmpegNoPipeOutputOptionTuple] | None),
     squeeze: bool,
 ) -> tuple[FFmpegArgs, list[EncodedInputInfoDict], list[RawOutputInfoDict]]:
     """Initialize FFmpeg arguments for media read
@@ -312,15 +301,12 @@ def init_media_read(
 
 
 def init_media_write(
-    output_urls: FFmpegOutputUrlComposite
+    output_urls: FFmpegOutputUrlEx
     | FFmpegOutputOptionTuple
-    | list[FFmpegOutputUrlComposite | FFmpegOutputOptionTuple],
+    | list[FFmpegOutputUrlEx | FFmpegOutputOptionTuple],
     input_options: Sequence[FFmpegOptionDict],
     extra_inputs: (
-        Sequence[
-            FFmpegInputUrlComposite | tuple[FFmpegInputUrlComposite, FFmpegOptionDict]
-        ]
-        | None
+        Sequence[FFmpegInputUrlEx | tuple[FFmpegInputUrlEx, FFmpegOptionDict]] | None
     ),
     options: FFmpegOptionDict | None,
     input_data: Sequence[RawDataBlob | None] | None = None,
@@ -405,11 +391,9 @@ def init_media_write(
 
 def init_media_filter(
     input_options: Sequence[FFmpegOptionDict],
-    extra_inputs: Sequence[FFmpegInputUrlNoPipe | FFmpegNoPipeInputOptionTuple] | None,
+    extra_inputs: Sequence[FFmpegInputUrl | FFmpegNoPipeInputOptionTuple] | None,
     output_streams: Sequence[tuple[Literal["a", "v"] | None, FFmpegOptionDict]],
-    extra_outputs: (
-        Sequence[FFmpegOutputUrlNoPipe | FFmpegNoPipeOutputOptionTuple] | None
-    ),
+    extra_outputs: (Sequence[FFmpegUrlString | FFmpegNoPipeOutputOptionTuple] | None),
     options: FFmpegOptionDict | None,
     squeeze: bool,
     input_data: list[RawDataBlob | None] | None = None,
@@ -488,14 +472,12 @@ def init_media_filter(
 
 
 def init_media_transcode(
-    input_urls: FFmpegInputUrlComposite
-    | tuple[FFmpegInputUrlComposite, FFmpegOptionDict]
-    | Sequence[
-        FFmpegInputUrlComposite | tuple[FFmpegInputUrlComposite, FFmpegOptionDict]
-    ],
-    output_urls: FFmpegOutputUrlComposite
+    input_urls: FFmpegInputUrlEx
+    | tuple[FFmpegInputUrlEx, FFmpegOptionDict]
+    | Sequence[FFmpegInputUrlEx | tuple[FFmpegInputUrlEx, FFmpegOptionDict]],
+    output_urls: FFmpegOutputUrlEx
     | FFmpegOutputOptionTuple
-    | list[FFmpegOutputUrlComposite | FFmpegOutputOptionTuple],
+    | list[FFmpegOutputUrlEx | FFmpegOutputOptionTuple],
     options: FFmpegOptionDict | None,
 ) -> tuple[FFmpegArgs, list[EncodedInputInfoDict], list[EncodedOutputInfoDict]]:
     """initialize media transcoder
@@ -550,7 +532,7 @@ def empty(global_options: FFmpegOptionDict | None = None) -> FFmpegArgs:
 def add_url(
     args: FFmpegArgs,
     type: Literal["input", "output"],
-    url: FFmpegUrlType | None,
+    url: FFmpegUrlString | None,
     opts: FFmpegOptionDict | None = None,
     update: bool = False,
 ) -> tuple[int, FFmpegInputOptionTuple | FFmpegOutputOptionTuple]:
@@ -1305,11 +1287,9 @@ def map_outputs(
 
 def process_url_inputs(
     args: FFmpegArgs,
-    urls: FFmpegInputUrlComposite
-    | tuple[FFmpegInputUrlComposite, FFmpegOptionDict]
-    | Sequence[
-        FFmpegInputUrlComposite | tuple[FFmpegInputUrlComposite, FFmpegOptionDict]
-    ],
+    urls: FFmpegInputUrlEx
+    | tuple[FFmpegInputUrlEx, FFmpegOptionDict]
+    | Sequence[FFmpegInputUrlEx | tuple[FFmpegInputUrlEx, FFmpegOptionDict]],
     inopts_default: FFmpegOptionDict,
     no_pipe: bool = False,
 ) -> list[EncodedInputInfoDict]:
@@ -1405,8 +1385,7 @@ def process_raw_outputs(
     streams: Sequence[tuple[Literal["a", "v"] | None, FFmpegOptionDict]],
     options: FFmpegOptionDict,
     squeeze: bool,
-    extra_outputs: list[FFmpegOutputUrlComposite | FFmpegOutputOptionTuple]
-    | None = None,
+    extra_outputs: list[FFmpegOutputUrlEx | FFmpegOutputOptionTuple] | None = None,
 ) -> list[OutputInfoDict]:
     """analyze and process piped raw outputs
 
@@ -1628,9 +1607,9 @@ def process_raw_inputs(
 def process_url_outputs(
     args: FFmpegArgs,
     input_info: list[RawInputInfoDict | EncodedInputInfoDict],
-    urls: FFmpegOutputUrlComposite
+    urls: FFmpegOutputUrlEx
     | FFmpegOutputOptionTuple
-    | list[FFmpegOutputUrlComposite | FFmpegOutputOptionTuple],
+    | list[FFmpegOutputUrlEx | FFmpegOutputOptionTuple],
     options: FFmpegOptionDict,
     skip_automapping: bool = False,
     no_pipe: bool = False,

@@ -9,6 +9,7 @@ from .. import utils
 from .._typing import (
     DTypeString,
     FFmpegOptionDict,
+    FFmpegUrlString,
     Literal,
     LiteralString,
     ProgressCallable,
@@ -18,13 +19,11 @@ from .._typing import (
 )
 from ..configure import (
     FFmpegInputOptionTuple,
-    FFmpegInputUrlComposite,
     FFmpegNoPipeOutputOptionTuple,
     FFmpegOutputOptionTuple,
-    FFmpegOutputUrlComposite,
-    FFmpegOutputUrlNoPipe,
 )
 from ..filtergraph.abc import FilterGraphObject
+from ..utils import FFmpegInputUrlEx, FFmpegOutputUrlEx
 from .runners import PipedFFmpegRunner, SISOFFmpegFilter, StdFFmpegRunner
 
 logger = logging.getLogger("ffmpegio")
@@ -134,15 +133,15 @@ mode (regexp)  description
 
 @overload
 def open(
-    urls_fgs: FFmpegInputUrlComposite
+    urls_fgs: FFmpegInputUrlEx
     | FFmpegInputOptionTuple
-    | Sequence[FFmpegInputUrlComposite | FFmpegInputOptionTuple],
+    | Sequence[FFmpegInputUrlEx | FFmpegInputOptionTuple],
     mode: Literal["rv", "ra"],
     /,
     *,
     map: str | None = None,
     squeeze: bool = False,
-    extra_outputs: Sequence[FFmpegOutputUrlComposite | FFmpegOutputOptionTuple]
+    extra_outputs: Sequence[FFmpegOutputUrlEx | FFmpegOutputOptionTuple]
     | None = None,
     blocksize: int | None = None,
     progress: ProgressCallable | None = None,
@@ -199,9 +198,9 @@ def open(
 
 @overload
 def open(
-    urls_fgs: FFmpegOutputUrlNoPipe
+    urls_fgs: FFmpegUrlString
     | FFmpegNoPipeOutputOptionTuple
-    | list[FFmpegOutputUrlNoPipe | FFmpegNoPipeOutputOptionTuple],
+    | list[FFmpegUrlString | FFmpegNoPipeOutputOptionTuple],
     mode: Literal["wv", "wa"],
     /,
     input_rate: int | Fraction,
@@ -264,7 +263,7 @@ def open(
     squeeze: bool = False,
     extra_inputs: Sequence[str | tuple[str, FFmpegOptionDict]] | None = None,
     extra_outputs: (
-        list[FFmpegOutputUrlComposite | FFmpegOutputOptionTuple] | None
+        list[FFmpegOutputUrlEx | FFmpegOutputOptionTuple] | None
     ) = None,
     input_shape: ShapeTuple | None = None,
     input_dtype: DTypeString | None = None,
@@ -332,15 +331,15 @@ def open(
 
 @overload
 def open(
-    urls_fgs: FFmpegInputUrlComposite
+    urls_fgs: FFmpegInputUrlEx
     | FFmpegInputOptionTuple
-    | Sequence[FFmpegInputUrlComposite | FFmpegInputOptionTuple],
+    | Sequence[FFmpegInputUrlEx | FFmpegInputOptionTuple],
     mode: MultiReaderModeLiteral,
     /,
     *,
-    output_streams: Sequence[MapString | FFmpegOptionDict] | None = None,
+    output_streams: Sequence[MapOptionString | FFmpegOptionDict] | None = None,
     squeeze: bool = False,
-    extra_outputs: Sequence[FFmpegOutputUrlComposite | FFmpegOutputOptionTuple] | None,
+    extra_outputs: Sequence[FFmpegOutputUrlEx | FFmpegOutputOptionTuple] | None,
     primary_output: int | None = None,
     blocksize: int | None = None,
     enc_blocksize: int | None = None,
@@ -426,9 +425,9 @@ def open(
 
 @overload
 def open(
-    urls_fgs: FFmpegOutputUrlNoPipe
+    urls_fgs: FFmpegUrlString
     | FFmpegNoPipeOutputOptionTuple
-    | list[FFmpegOutputUrlNoPipe | FFmpegNoPipeOutputOptionTuple],
+    | list[FFmpegUrlString | FFmpegNoPipeOutputOptionTuple],
     mode: MultiWriterModeLiteral,
     /,
     input_rates: list[int | Fraction],
@@ -1093,9 +1092,9 @@ def _process_raw_output_args(
 
 def _open_reader(
     out_types: str,
-    urls: FFmpegInputUrlComposite
+    urls: FFmpegInputUrlEx
     | FFmpegInputOptionTuple
-    | list[FFmpegInputUrlComposite | FFmpegInputOptionTuple],
+    | list[FFmpegInputUrlEx | FFmpegInputOptionTuple],
     kwargs: dict,
     runner_kws: dict,
 ) -> StdFFmpegRunner | PipedFFmpegRunner:
@@ -1135,9 +1134,9 @@ def _open_reader(
 
 def _open_writer(
     in_types: str,
-    urls: FFmpegOutputUrlComposite
+    urls: FFmpegOutputUrlEx
     | FFmpegOutputOptionTuple
-    | Sequence[FFmpegOutputUrlComposite | FFmpegOutputOptionTuple],
+    | Sequence[FFmpegOutputUrlEx | FFmpegOutputOptionTuple],
     args: tuple,
     kwargs: dict,
     runner_kws: dict,

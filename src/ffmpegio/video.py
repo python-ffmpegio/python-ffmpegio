@@ -7,6 +7,7 @@ from ._typing import (
     Any,
     DTypeString,
     FFmpegOptionDict,
+    FFmpegUrlString,
     Literal,
     ProgressCallable,
     RawDataBlob,
@@ -15,17 +16,14 @@ from ._typing import (
 from .analyze import VideoLog
 from .configure import (
     FFmpegInputOptionTuple,
-    FFmpegInputUrlComposite,
-    FFmpegInputUrlNoPipe,
     FFmpegNoPipeInputOptionTuple,
     FFmpegNoPipeOutputOptionTuple,
-    FFmpegOutputUrlNoPipe,
-    FFmpegOutputUrlComposite,
-    FFmpegOutputOptionTuple
+    FFmpegOutputOptionTuple,
 )
 from .errors import FFmpegioError
 from .filtergraph.abc import FilterGraphObject
 from .std_runners import run_and_return_encoded, run_and_return_raw
+from .utils import FFmpegInputUrlEx, FFmpegOutputUrlEx
 
 __all__ = ["create", "read", "write", "filter", "detect"]
 
@@ -109,13 +107,13 @@ def create(
 
 def read(
     url: (
-        FFmpegInputUrlComposite
+        FFmpegInputUrlEx
         | FFmpegInputOptionTuple
-        | list[FFmpegInputUrlComposite | FFmpegInputOptionTuple]
+        | list[FFmpegInputUrlEx | FFmpegInputOptionTuple]
     ),
     *,
     extra_outputs: (
-        list[FFmpegOutputUrlNoPipe | FFmpegNoPipeOutputOptionTuple] | None
+        list[FFmpegUrlString | FFmpegNoPipeOutputOptionTuple] | None
     ) = None,
     squeeze: bool = True,
     progress: ProgressCallable | None = None,
@@ -192,18 +190,16 @@ def read(
 
 def write(
     url: (
-        FFmpegOutputUrlComposite
+        FFmpegOutputUrlEx
         | FFmpegOutputOptionTuple
-        | list[FFmpegOutputUrlComposite | FFmpegOutputOptionTuple]
+        | list[FFmpegOutputUrlEx | FFmpegOutputOptionTuple]
     ),
     rate_in: Fraction | int,
     data: RawDataBlob,
     *,
-    extra_inputs: (
-        list[FFmpegInputUrlNoPipe | FFmpegNoPipeInputOptionTuple] | None
-    ) = None,
+    extra_inputs: (list[FFmpegUrlString | FFmpegNoPipeInputOptionTuple] | None) = None,
     dtype: DTypeString | None = None,
-    shape: ShapeTuple | None = None,
+    shape: ShapeTuple | None = None,    
     progress: ProgressCallable | None = None,
     overwrite: bool | None = None,
     show_log: bool | None = None,
@@ -271,11 +267,9 @@ def filter(
     input_rate: Fraction | int,
     input: RawDataBlob,
     *,
-    extra_inputs: (
-        list[FFmpegInputUrlNoPipe | FFmpegNoPipeInputOptionTuple] | None
-    ) = None,
+    extra_inputs: (list[FFmpegUrlString | FFmpegNoPipeInputOptionTuple] | None) = None,
     extra_outputs: (
-        list[FFmpegOutputUrlNoPipe | FFmpegNoPipeOutputOptionTuple] | None
+        list[FFmpegUrlString | FFmpegNoPipeOutputOptionTuple] | None
     ) = None,
     squeeze: bool = True,
     progress: ProgressCallable | None = None,

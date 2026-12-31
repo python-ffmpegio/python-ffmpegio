@@ -12,7 +12,7 @@ from ._typing import (
     FFmpegMediaType,
     FFmpegOptionDict,
     FFmpegOutputType,
-    FFmpegUrlType,
+    FFmpegUrlString,
     FileObjEncodedInputInfoDict,
     FileObjEncodedOutputInfoDict,
     FilterGraphInfoDict,
@@ -41,9 +41,10 @@ from ._typing import (
     UrlOrPipedEncodedOutputInfoDict,
     VideoFilterGraphInfoDict,
 )
-from .configure import FFmpegArgs, FFmpegUrlType
+)
 from .filtergraph.abc import FilterGraphObject
 from .plugins.rawdata_bytes import BytesRawDataBlob
 from .probe import VideoStreamInfoDict
 from .stream_spec import StreamSpecDict, StreamSpecStreamType
 from .probe import VideoStreamInfoDict
+from .utils import FFmpegInputUrlEx, FFmpegOutputUrlEx
