@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import os
 from collections import UserList
-from collections.abc import Callable, Generator, Iterable, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from itertools import accumulate, chain, pairwise
 from math import floor, log10
@@ -471,7 +471,7 @@ class Graph(abc.FilterGraphObject, UserList):
         # delete all links with the specified chain
         self._links.remove_chains([i])
 
-    def iter_chains(self) -> Generator[Chain]:
+    def iter_chains(self) -> Iterator[Chain]:
         """iterate over chains of the filtergraph object
 
         :yields: chain object
@@ -491,7 +491,7 @@ class Graph(abc.FilterGraphObject, UserList):
         include_connected: bool,
         unlabeled_only: bool,
         chainable_only: bool,
-    ) -> Generator[tuple[PAD_INDEX, Filter, PAD_INDEX | str | None]]:
+    ) -> Iterator[tuple[PAD_INDEX, Filter, PAD_INDEX | str | None]]:
         """Iterate over input pads of the filters on the filterchain
 
         :param filters: list of filters to iterate
@@ -564,7 +564,7 @@ class Graph(abc.FilterGraphObject, UserList):
         unlabeled_only: bool = False,
         chainable_only: bool = False,
         full_pad_index: bool = False,
-    ) -> Generator[tuple[PAD_INDEX, Filter, PAD_INDEX | str | None]]:
+    ) -> Iterator[tuple[PAD_INDEX, Filter, PAD_INDEX | str | None]]:
 
         for index, f, other_pidx in self._iter_pads(
             Chain.iter_input_pads,
@@ -605,7 +605,7 @@ class Graph(abc.FilterGraphObject, UserList):
         unlabeled_only: bool = False,
         chainable_only: bool = False,
         full_pad_index: bool = False,
-    ) -> Generator[tuple[PAD_INDEX, Filter, PAD_INDEX | str | None]]:
+    ) -> Iterator[tuple[PAD_INDEX, Filter, PAD_INDEX | str | None]]:
 
         yield from self._iter_pads(
             Chain.iter_output_pads,
@@ -634,13 +634,13 @@ class Graph(abc.FilterGraphObject, UserList):
 
     def iter_input_labels(
         self, exclude_stream_specs: bool = False, only_stream_specs: bool = False
-    ) -> Generator[tuple[str, PAD_INDEX]]:
+    ) -> Iterator[tuple[str, PAD_INDEX]]:
         if only_stream_specs:
             yield from self._links.iter_input_streams()
         else:
             yield from self._links.iter_inputs(exclude_stream_specs)
 
-    def iter_output_labels(self) -> Generator[tuple[str, PAD_INDEX]]:
+    def iter_output_labels(self) -> Iterator[tuple[str, PAD_INDEX]]:
         yield from self._links.iter_outputs()
 
     def copy(self):
@@ -1439,7 +1439,7 @@ class Graph(abc.FilterGraphObject, UserList):
         )
 
     @contextmanager
-    def as_script_file(self):
+    def as_script_file(self) -> Iterator[str]:
         """return script file containing the filtergraph description
 
         :yields: path of a temporary text file with filtergraph description

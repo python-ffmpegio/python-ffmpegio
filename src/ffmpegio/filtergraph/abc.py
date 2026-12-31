@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING
+from collections.abc import Iterator
 
 from .. import filtergraph as fgb
 from .exceptions import FiltergraphMismatchError, FiltergraphPadNotFoundError
@@ -69,7 +69,7 @@ class FilterGraphObject(ABC):
         """
 
     @abstractmethod
-    def iter_chains(self) -> Generator[Chain]:
+    def iter_chains(self) -> Iterator[Chain]:
         """iterate over chains of the filtergraphobject
 
         :yields: :py:class:`Chain` object
@@ -90,7 +90,7 @@ class FilterGraphObject(ABC):
         unlabeled_only: bool = False,
         chainable_only: bool = False,
         full_pad_index: bool = False,
-    ) -> Generator[tuple[PAD_INDEX, Filter, PAD_INDEX | None]]:
+    ) -> Iterator[tuple[PAD_INDEX, Filter, PAD_INDEX | None]]:
         """Iterate over input pads of the filter
 
         :param pad: pad id, defaults to :code:`None`
@@ -131,7 +131,7 @@ class FilterGraphObject(ABC):
         unlabeled_only: bool = False,
         chainable_only: bool = False,
         full_pad_index: bool = False,
-    ) -> Generator[tuple[PAD_INDEX, Filter, PAD_INDEX | None]]:
+    ) -> Iterator[tuple[PAD_INDEX, Filter, PAD_INDEX | None]]:
         """Iterate over output pads of the filter
 
         :param pad: pad id, defaults to :code:`None`
@@ -157,7 +157,7 @@ class FilterGraphObject(ABC):
 
     def iter_input_labels(
         self, exclude_stream_specs: bool = False, only_stream_specs: bool = False
-    ) -> Generator[tuple[str, PAD_INDEX]]:
+    ) -> Iterator[tuple[str, PAD_INDEX]]:
         """iterate over the dangling labeled input pads of the filtergraph object
 
         :param exclude_stream_specs: True to not include input streams
@@ -172,7 +172,7 @@ class FilterGraphObject(ABC):
 
         yield from ()
 
-    def iter_output_labels(self) -> Generator[tuple[str, PAD_INDEX]]:
+    def iter_output_labels(self) -> Iterator[tuple[str, PAD_INDEX]]:
         """iterate over the dangling labeled output pads of the filtergraph object
 
         :yield: a tuple containing

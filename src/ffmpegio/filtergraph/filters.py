@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Generator, Sequence
+from collections.abc import Iterator
 from functools import cached_property, partial
 from typing import TYPE_CHECKING
 
@@ -587,7 +587,7 @@ class Filter(abc.FilterGraphObject, tuple):
         exclude_chainable: bool,
         chainable_first: bool,
         chainable_only: bool,
-    ) -> Generator[tuple[PAD_INDEX, Filter]]:
+    ) -> Iterator[tuple[PAD_INDEX, Filter]]:
         """Iterate over input pads of the filter
 
         :param n: number of pads
@@ -650,7 +650,7 @@ class Filter(abc.FilterGraphObject, tuple):
         unlabeled_only: bool = False,
         chainable_only: bool = False,
         full_pad_index: bool = False,
-    ) -> Generator[tuple[PAD_INDEX, Filter, None]]:
+    ) -> Iterator[tuple[PAD_INDEX, Filter, None]]:
 
         for index, filter_obj, other_index in self._iter_pads(
             self.get_num_inputs(),
@@ -679,7 +679,7 @@ class Filter(abc.FilterGraphObject, tuple):
         unlabeled_only: bool = False,
         chainable_only: bool = False,
         full_pad_index: bool = False,
-    ) -> Generator[tuple[PAD_INDEX, Filter, PAD_INDEX | None]]:
+    ) -> Iterator[tuple[PAD_INDEX, Filter, PAD_INDEX | None]]:
 
         for index, filter_obj, other_index in self._iter_pads(
             self.get_num_outputs(),

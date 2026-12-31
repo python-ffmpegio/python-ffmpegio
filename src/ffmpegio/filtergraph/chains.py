@@ -6,6 +6,7 @@ from typing import Literal
 from typing import TYPE_CHECKING
 
 from .. import filtergraph as fgb
+from .._typing import Iterable
 from . import abc
 from . import utils as filter_utils
 from .convert import as_filter, as_filterchain, as_filtergraph
@@ -255,7 +256,7 @@ class Chain(abc.FilterGraphObject, UserList):
             self.data = fg.data
             return self
 
-    def iter_chains(self) -> Generator[Chain]:
+    def iter_chains(self) -> Iterator[Chain]:
         """iterate over chains of the filtergraphobject
 
         :yields: chain object
@@ -275,7 +276,7 @@ class Chain(abc.FilterGraphObject, UserList):
         chainable_first: bool,
         include_connected: bool,
         chainable_only: bool,
-    ) -> Generator[tuple[PAD_INDEX, Filter, bool]]:
+    ) -> Iterator[tuple[PAD_INDEX, Filter, bool]]:
         """Iterate over input pads of the filters on the filterchain
 
         :param filters: list of filters to iterate
@@ -355,7 +356,7 @@ class Chain(abc.FilterGraphObject, UserList):
         unlabeled_only: bool = False,
         chainable_only: bool = False,
         full_pad_index: bool = False,
-    ) -> Generator[tuple[PAD_INDEX, Filter, PAD_INDEX | None]]:
+    ) -> Iterator[tuple[PAD_INDEX, Filter, PAD_INDEX | None]]:
 
         for index, filter_obj, other_index in self._iter_pads(
             fgb.Filter.iter_input_pads,
@@ -393,7 +394,7 @@ class Chain(abc.FilterGraphObject, UserList):
         unlabeled_only: bool = False,
         chainable_only: bool = False,
         full_pad_index: bool = False,
-    ) -> Generator[tuple[PAD_INDEX, Filter, PAD_INDEX | None]]:
+    ) -> Iterator[tuple[PAD_INDEX, Filter, PAD_INDEX | None]]:
 
         for index, filter_obj, other_index in self._iter_pads(
             fgb.Filter.iter_output_pads,
