@@ -196,8 +196,6 @@ def write(
     data: RawDataBlob,
     *,
     extra_inputs: (list[FFmpegUrlString | FFmpegNoPipeInputOptionTuple] | None) = None,
-    dtype: DTypeString | None = None,
-    shape: ShapeTuple | None = None,    
     progress: ProgressCallable | None = None,
     overwrite: bool | None = None,
     show_log: bool | None = None,
