@@ -614,10 +614,10 @@ def find_filtergraph_option(
 
 def gather_video_read_opts(
     options: FFmpegOptionDict,
-    skip_rate: bool = False,
-    args: FFmpegArgs | None = None,
-    input_info: list[RawInputInfoDict | EncodedInputInfoDict] = [],
-    fg_info: dict[str, FilterGraphInfoDict] | None = None,
+    skip_rate: bool,
+    args: FFmpegArgs,
+    input_info: list[RawInputInfoDict | EncodedInputInfoDict],
+    fg_info: dict[str, FilterGraphInfoDict] | None,
 ) -> tuple[RawStreamInfoTuple, FFmpegOptionDict | None]:
     """Gathering raw video read output options
 
@@ -754,10 +754,10 @@ def gather_video_read_opts(
 
 def gather_audio_read_opts(
     options: FFmpegOptionDict,
-    skip_rate: bool = False,
-    args: FFmpegArgs | None = None,
-    input_info: list[RawInputInfoDict | EncodedInputInfoDict] = [],
-    fg_info: dict[str, FilterGraphInfoDict] | None = None,
+    skip_rate: bool,
+    args: FFmpegArgs,
+    input_info: list[RawInputInfoDict | EncodedInputInfoDict],
+    fg_info: dict[str, FilterGraphInfoDict] | None,
     default_sample_fmt: str = "dbl",
 ) -> tuple[RawStreamInfoTuple, FFmpegOptionDict | None]:
     """Gathering raw video read output options
