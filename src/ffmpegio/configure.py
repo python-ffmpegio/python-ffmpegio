@@ -618,7 +618,7 @@ def gather_video_read_opts(
     args: FFmpegArgs,
     input_info: list[RawInputInfoDict | EncodedInputInfoDict],
     fg_info: dict[str, FilterGraphInfoDict] | None,
-) -> tuple[RawStreamInfoTuple, FFmpegOptionDict | None]:
+) -> tuple[RawStreamInfoTuple, FFmpegOptionDict]:
     """Gathering raw video read output options
 
     :param options: option dict for this output. To run input/fg analysis, it
@@ -759,7 +759,7 @@ def gather_audio_read_opts(
     input_info: list[RawInputInfoDict | EncodedInputInfoDict],
     fg_info: dict[str, FilterGraphInfoDict] | None,
     default_sample_fmt: str = "dbl",
-) -> tuple[RawStreamInfoTuple, FFmpegOptionDict | None]:
+) -> tuple[RawStreamInfoTuple, FFmpegOptionDict]:
     """Gathering raw video read output options
 
     :param options: option dict for this output. To run input/fg analysis, it
