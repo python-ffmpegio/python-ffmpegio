@@ -7,7 +7,6 @@ from typing import Any
 
 from . import configure, ffmpegprocess, utils
 from ._typing import (
-    DTypeString,
     FFmpegOptionDict,
     FFmpegUrlString,
     InputInfoDict,
@@ -19,7 +18,6 @@ from ._typing import (
     RawDataBlob,
     RawOutputInfoDict,
     RawStreamDef,
-    ShapeTuple,
     Unpack,
 )
 from .configure import (

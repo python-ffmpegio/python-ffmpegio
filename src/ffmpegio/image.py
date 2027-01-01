@@ -2,7 +2,7 @@ import logging
 from fractions import Fraction
 
 from . import configure
-from ._typing import Any, DTypeString, ProgressCallable, RawDataBlob, ShapeTuple
+from ._typing import Any, ProgressCallable, RawDataBlob
 from .configure import (
     FFmpegInputOptionTuple,
     FFmpegNoPipeInputOptionTuple,
