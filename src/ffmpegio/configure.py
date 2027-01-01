@@ -1577,7 +1577,7 @@ def process_raw_inputs(
                 more_opts, shape_dtype = utils.array_to_video_options(blob)
             elif dtype and shape:
                 shape_dtype = (shape, dtype)
-                pix_fmt, s = utils.guess_video_format(*raw_info)
+                pix_fmt, s = utils.guess_video_format(*shape_dtype)
                 more_opts = {
                     "f": "rawvideo",
                     "c:v": "rawvideo",
