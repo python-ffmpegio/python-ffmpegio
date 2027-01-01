@@ -158,8 +158,6 @@ def write(
     data: RawDataBlob,
     *,
     extra_inputs: (list[FFmpegUrlString | FFmpegNoPipeInputOptionTuple] | None) = None,
-    dtype: DTypeString | None = None,
-    shape: ShapeTuple | None = None,
     progress: ProgressCallable | None = None,
     overwrite: bool | None = None,
     show_log: bool | None = None,
@@ -199,7 +197,7 @@ def write(
 
     # initialize FFmpeg argument dict and get input & output information
     args, input_info, output_info = configure.init_media_write(
-        url, [{"r": 1}], extra_inputs, options, [data], [dtype], [shape]
+        url, [{"r": 1}], extra_inputs, options, [data]
     )
 
     return run_and_return_encoded(

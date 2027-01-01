@@ -235,8 +235,6 @@ def write(
     stream_types: Sequence[Literal["a", "v"]],
     *stream_args: tuple[RawStreamDef, ...],
     extra_inputs: Sequence[str | tuple[str, FFmpegOptionDict]] | None = None,
-    stream_dtypes: list[DTypeString | None] | None = None,
-    stream_shapes: list[ShapeTuple | None] | None = None,
     overwrite: bool | None = None,
     show_log: bool | None = None,
     progress: ProgressCallable | None = None,
@@ -285,13 +283,7 @@ def write(
     input_options, input_data = utils.raw_input_options(stream_types, stream_args)
 
     args, input_info, output_info = configure.init_media_write(
-        urls,
-        input_options,
-        extra_inputs,
-        options,
-        input_data,
-        stream_dtypes,
-        stream_shapes,
+        urls, input_options, extra_inputs, options, input_data
     )
 
     # run FFmpeg

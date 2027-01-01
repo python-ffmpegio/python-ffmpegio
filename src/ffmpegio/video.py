@@ -5,13 +5,11 @@ from fractions import Fraction
 from . import analyze, configure
 from ._typing import (
     Any,
-    DTypeString,
     FFmpegOptionDict,
     FFmpegUrlString,
     Literal,
     ProgressCallable,
     RawDataBlob,
-    ShapeTuple,
 )
 from .analyze import VideoLog
 from .configure import (
