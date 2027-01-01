@@ -499,7 +499,7 @@ def _resolve_entries(info_type, entries, default_entries, default_dep_entries=No
         user_query = set(entries)
         bad_query = user_query - query
         if bad_query:
-            raise Exception(f"invalid {info_type} entries: {', '.join(bad_query)}")
+            raise FFmpegioError(f"invalid {info_type} entries: {', '.join(bad_query)}")
         query = user_query
 
     for dent, dee in default_dep_entries.items():
