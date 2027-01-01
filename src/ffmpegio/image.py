@@ -223,7 +223,7 @@ def filter(
     show_log: bool | None = None,
     sp_kwargs: dict[str, Any | None] | None = None,
     **options,
-) -> tuple[Fraction | int, RawDataBlob]:
+) -> RawDataBlob:
     """Filter image pixels
 
     :param expr: SISO filter graph or None if implicit filtering via output options.
